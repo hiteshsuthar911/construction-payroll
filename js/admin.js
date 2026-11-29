@@ -11,13 +11,16 @@
  * Depends on: js/storage.js, js/seed_labours.js
  */
 
-// ─── AUTH & PAGE INIT (CLERK-ONLY) ────────────────────────────────────────────
+// ─── CREDENTIALS ──────────────────────────────────────────────────────────────
+var ADMIN_USER = "admin";
+var ADMIN_PASS = "admin123";
 
 function setElVal(id, val) {
   var el = document.getElementById(id);
   if (el) el.value = val;
 }
 
+// ─── LOGIN / LOGOUT & PAGE INIT ───────────────────────────────────────────────
 function initAdminPageData() {
   if (typeof seedPresetLaboursIfEmpty === "function") {
     seedPresetLaboursIfEmpty();
@@ -48,14 +51,19 @@ function showAdminDashboard() {
   initAdminPageData();
 }
 
-function hideAdminDashboard() {
-  var loginSec = document.getElementById("loginSection");
-  var dashSec  = document.getElementById("adminDashboard");
-  if (loginSec && dashSec) {
-    loginSec.style.display = "block";
-    dashSec.style.display  = "none";
+function adminLogin() {
+  var userEl = document.getElementById("adminUser");
+  var passEl = document.getElementById("adminPass");
+  var errEl  = document.getElementById("loginError");
+  var user = userEl ? userEl.value.trim().toLowerCase() : "";
+  var pass = passEl ? passEl.value.trim() : "";
+
+  if (user === ADMIN_USER && pass === ADMIN_PASS) {
+    sessionStorage.setItem("adminLoggedIn", "true");
+    if (errEl) errEl.innerText = "";
+    showAdminDashboard();
   } else {
-    window.location.href = "admin.html";
+    if (errEl) errEl.innerText = "Invalid username or password. (Use: admin / admin123)";
   }
 }
 
@@ -67,10 +75,18 @@ function refreshAllAdminViews() {
 }
 
 function adminLogout() {
-  if (typeof window.clerkSignOut === "function") {
-    window.clerkSignOut("admin.html");
+  sessionStorage.removeItem("adminLoggedIn");
+  var loginSec = document.getElementById("loginSection");
+  var dashSec  = document.getElementById("adminDashboard");
+  if (loginSec && dashSec) {
+    loginSec.style.display = "block";
+    dashSec.style.display  = "none";
+    setElVal("adminUser", "");
+    setElVal("adminPass", "");
+    var errEl = document.getElementById("loginError");
+    if (errEl) errEl.innerText = "";
   } else {
-    hideAdminDashboard();
+    window.location.href = "admin.html";
   }
 }
 
@@ -93,6 +109,21 @@ function loadPresetLabours() {
   refreshAllAdminViews();
   showNotification("Loaded " + count + " labours successfully!", "success");
 }
+
+window.addEventListener("DOMContentLoaded", function () {
+  var isMainAdminPage = !!document.getElementById("loginSection");
+  if (isMainAdminPage) {
+    if (sessionStorage.getItem("adminLoggedIn") === "true") {
+      showAdminDashboard();
+    }
+  } else {
+    if (sessionStorage.getItem("adminLoggedIn") !== "true") {
+      window.location.href = "admin.html";
+      return;
+    }
+    initAdminPageData();
+  }
+});
 
 // ─── OVERVIEW ─────────────────────────────────────────────────────────────────
 function refreshOverview() {

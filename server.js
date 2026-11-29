@@ -10,12 +10,6 @@ const Advance    = require("./models/Advance");
 const Transfer   = require("./models/Transfer");
 
 const app  = express();
-const { clerkMiddleware, getAuth, clerkClient } = require("@clerk/express");
-if (process.env.CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY) {
-  app.use(clerkMiddleware());
-} else {
-  console.warn("⚠️  CLERK_PUBLISHABLE_KEY / CLERK_SECRET_KEY not set. Clerk middleware disabled.");
-}
 const PORT = process.env.PORT || 3000;
 const MONGODB_URI = (process.env.MONGODB_URI || "").trim();
 
@@ -60,66 +54,6 @@ function requireDB(req, res, next) {
   }
   next();
 }
-
-// ─── CLERK PUBLIC CONFIG & PORTAL ALLOWLIST ──────────────────────────────────
-function normalizePhone(p) {
-  const digits = String(p || "").replace(/\D/g, "");
-  return digits.length >= 10 ? digits.slice(-10) : digits;
-}
-
-function parseCsvList(val, transform) {
-  return String(val || "")
-    .split(",")
-    .map((s) => transform(s.trim()))
-    .filter(Boolean);
-}
-
-const PORTAL_ALLOWLIST = {
-  admin: {
-    phones: Array.from(new Set(["9867728154", ...parseCsvList(process.env.ADMIN_ALLOWED_PHONES, normalizePhone)])),
-    emails: parseCsvList(process.env.ADMIN_ALLOWED_EMAILS, (s) => s.toLowerCase())
-  },
-  supervisor: {
-    phones: Array.from(new Set(["9768440000", "9867728154", ...parseCsvList(process.env.SUPERVISOR_ALLOWED_PHONES, normalizePhone)])),
-    emails: parseCsvList(process.env.SUPERVISOR_ALLOWED_EMAILS, (s) => s.toLowerCase())
-  }
-};
-
-app.get("/api/clerk-config", (req, res) => {
-  res.json({ publishableKey: process.env.CLERK_PUBLISHABLE_KEY || "" });
-});
-
-app.get("/api/auth/verify", async (req, res) => {
-  const portal = req.query.portal === "supervisor" ? "supervisor" : "admin";
-  if (!process.env.CLERK_SECRET_KEY) {
-    return res.status(503).json({ allowed: false, reason: "Clerk is not configured on the server." });
-  }
-  try {
-    const auth = getAuth(req);
-    if (!auth || !auth.userId) {
-      return res.status(401).json({ allowed: false, reason: "Not signed in." });
-    }
-    const user = await clerkClient.users.getUser(auth.userId);
-    const userPhones = (user.phoneNumbers || []).map((p) => normalizePhone(p.phoneNumber)).filter(Boolean);
-    const userEmails = (user.emailAddresses || []).map((e) => String(e.emailAddress || "").toLowerCase()).filter(Boolean);
-
-    const rules = PORTAL_ALLOWLIST[portal];
-    const phoneMatch = userPhones.some((p) => rules.phones.includes(p));
-    const emailMatch = userEmails.some((e) => rules.emails.includes(e));
-
-    if (phoneMatch || emailMatch) {
-      return res.json({ allowed: true, portal, identifier: userPhones[0] || userEmails[0] || "" });
-    }
-    return res.status(403).json({
-      allowed: false,
-      portal,
-      identifier: userPhones[0] || userEmails[0] || "unknown",
-      reason: "This phone number / email is not authorized for the " + portal + " portal."
-    });
-  } catch (err) {
-    return res.status(500).json({ allowed: false, reason: err.message });
-  }
-});
 
 // ─── HEALTH CHECK ─────────────────────────────────────────────────────────────
 app.get("/api/health", (req, res) => {

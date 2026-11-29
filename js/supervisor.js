@@ -5,12 +5,14 @@
  * Depends on: js/storage.js
  */
 
-// ─── AUTH & PAGE INIT (CLERK-ONLY) ────────────────────────────────────────────
+// ─── CREDENTIALS ──────────────────────────────────────────────────────────────
+var SUP_USER = "supervisor";
+var SUP_PASS = "super123";
+
+// ─── LOGIN / LOGOUT ───────────────────────────────────────────────────────────
 function showSupDashboard() {
-  var loginSec = document.getElementById("loginSection");
-  var dashSec = document.getElementById("supDashboard");
-  if (loginSec) loginSec.style.display = "none";
-  if (dashSec) dashSec.style.display = "block";
+  document.getElementById("loginSection").style.display = "none";
+  document.getElementById("supDashboard").style.display = "block";
   if (typeof seedPresetLaboursIfEmpty === "function") {
     seedPresetLaboursIfEmpty();
   }
@@ -33,20 +35,31 @@ function showSupDashboard() {
   });
 }
 
-function hideSupDashboard() {
-  var loginSec = document.getElementById("loginSection");
-  var dashSec = document.getElementById("supDashboard");
-  if (loginSec) loginSec.style.display = "block";
-  if (dashSec) dashSec.style.display = "none";
+function supLogin() {
+  var user = document.getElementById("supUser").value.trim().toLowerCase();
+  var pass = document.getElementById("supPass").value.trim();
+  if (user === SUP_USER && pass === SUP_PASS) {
+    sessionStorage.setItem("supLoggedIn", "true");
+    showSupDashboard();
+  } else {
+    document.getElementById("loginError").innerText = "Invalid username or password.";
+  }
 }
 
 function supLogout() {
-  if (typeof window.clerkSignOut === "function") {
-    window.clerkSignOut("supervisor.html");
-  } else {
-    hideSupDashboard();
-  }
+  sessionStorage.removeItem("supLoggedIn");
+  document.getElementById("loginSection").style.display = "block";
+  document.getElementById("supDashboard").style.display = "none";
+  document.getElementById("supUser").value = "";
+  document.getElementById("supPass").value = "";
+  document.getElementById("loginError").innerText = "";
 }
+
+window.addEventListener("DOMContentLoaded", function () {
+  if (sessionStorage.getItem("supLoggedIn") === "true") {
+    showSupDashboard();
+  }
+});
 
 // ─── TAB NAVIGATION ───────────────────────────────────────────────────────────
 var TABS = ["hajzri", "attendance", "wages", "summary"];

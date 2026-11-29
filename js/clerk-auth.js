@@ -51,7 +51,7 @@
         script.async = true;
         script.crossOrigin = "anonymous";
         script.setAttribute("data-clerk-publishable-key", cfg.publishableKey);
-        script.src = "https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js";
+        script.src = "https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6/dist/clerk.browser.js";
 
         script.onload = function () {
           if (!window.Clerk) return;

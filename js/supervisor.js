@@ -5,14 +5,12 @@
  * Depends on: js/storage.js
  */
 
-// ─── CREDENTIALS ──────────────────────────────────────────────────────────────
-var SUP_USER = "supervisor";
-var SUP_PASS = "super123";
-
-// ─── LOGIN / LOGOUT ───────────────────────────────────────────────────────────
+// ─── AUTH & PAGE INIT (CLERK-ONLY) ────────────────────────────────────────────
 function showSupDashboard() {
-  document.getElementById("loginSection").style.display = "none";
-  document.getElementById("supDashboard").style.display = "block";
+  var loginSec = document.getElementById("loginSection");
+  var dashSec = document.getElementById("supDashboard");
+  if (loginSec) loginSec.style.display = "none";
+  if (dashSec) dashSec.style.display = "block";
   if (typeof seedPresetLaboursIfEmpty === "function") {
     seedPresetLaboursIfEmpty();
   }
@@ -35,31 +33,20 @@ function showSupDashboard() {
   });
 }
 
-function supLogin() {
-  var user = document.getElementById("supUser").value.trim().toLowerCase();
-  var pass = document.getElementById("supPass").value.trim();
-  if (user === SUP_USER && pass === SUP_PASS) {
-    sessionStorage.setItem("supLoggedIn", "true");
-    showSupDashboard();
-  } else {
-    document.getElementById("loginError").innerText = "Invalid username or password.";
-  }
+function hideSupDashboard() {
+  var loginSec = document.getElementById("loginSection");
+  var dashSec = document.getElementById("supDashboard");
+  if (loginSec) loginSec.style.display = "block";
+  if (dashSec) dashSec.style.display = "none";
 }
 
 function supLogout() {
-  sessionStorage.removeItem("supLoggedIn");
-  document.getElementById("loginSection").style.display = "block";
-  document.getElementById("supDashboard").style.display = "none";
-  document.getElementById("supUser").value = "";
-  document.getElementById("supPass").value = "";
-  document.getElementById("loginError").innerText = "";
-}
-
-window.addEventListener("DOMContentLoaded", function () {
-  if (sessionStorage.getItem("supLoggedIn") === "true") {
-    showSupDashboard();
+  if (typeof window.clerkSignOut === "function") {
+    window.clerkSignOut("supervisor.html");
+  } else {
+    hideSupDashboard();
   }
-});
+}
 
 // ─── TAB NAVIGATION ───────────────────────────────────────────────────────────
 var TABS = ["hajzri", "attendance", "wages", "summary"];

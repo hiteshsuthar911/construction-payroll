@@ -10,6 +10,8 @@ const Advance    = require("./models/Advance");
 const Transfer   = require("./models/Transfer");
 
 const app  = express();
+const { clerkMiddleware } = require("@clerk/express");
+app.use(clerkMiddleware());
 const PORT = process.env.PORT || 3000;
 const MONGODB_URI = (process.env.MONGODB_URI || "").trim();
 
@@ -54,6 +56,11 @@ function requireDB(req, res, next) {
   }
   next();
 }
+
+// ─── CLERK PUBLIC CONFIG ──────────────────────────────────────────────────────
+app.get("/api/clerk-config", (req, res) => {
+  res.json({ publishableKey: process.env.CLERK_PUBLISHABLE_KEY || "" });
+});
 
 // ─── HEALTH CHECK ─────────────────────────────────────────────────────────────
 app.get("/api/health", (req, res) => {

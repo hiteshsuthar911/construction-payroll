@@ -11,16 +11,13 @@
  * Depends on: js/storage.js, js/seed_labours.js
  */
 
-// ─── CREDENTIALS ──────────────────────────────────────────────────────────────
-var ADMIN_USER = "admin";
-var ADMIN_PASS = "admin123";
+// ─── AUTH & PAGE INIT (CLERK-ONLY) ────────────────────────────────────────────
 
 function setElVal(id, val) {
   var el = document.getElementById(id);
   if (el) el.value = val;
 }
 
-// ─── LOGIN / LOGOUT & PAGE INIT ───────────────────────────────────────────────
 function initAdminPageData() {
   if (typeof seedPresetLaboursIfEmpty === "function") {
     seedPresetLaboursIfEmpty();
@@ -51,19 +48,14 @@ function showAdminDashboard() {
   initAdminPageData();
 }
 
-function adminLogin() {
-  var userEl = document.getElementById("adminUser");
-  var passEl = document.getElementById("adminPass");
-  var errEl  = document.getElementById("loginError");
-  var user = userEl ? userEl.value.trim().toLowerCase() : "";
-  var pass = passEl ? passEl.value.trim() : "";
-
-  if (user === ADMIN_USER && pass === ADMIN_PASS) {
-    sessionStorage.setItem("adminLoggedIn", "true");
-    if (errEl) errEl.innerText = "";
-    showAdminDashboard();
+function hideAdminDashboard() {
+  var loginSec = document.getElementById("loginSection");
+  var dashSec  = document.getElementById("adminDashboard");
+  if (loginSec && dashSec) {
+    loginSec.style.display = "block";
+    dashSec.style.display  = "none";
   } else {
-    if (errEl) errEl.innerText = "Invalid username or password. (Use: admin / admin123)";
+    window.location.href = "admin.html";
   }
 }
 
@@ -75,32 +67,24 @@ function refreshAllAdminViews() {
 }
 
 function adminLogout() {
-  sessionStorage.removeItem("adminLoggedIn");
-  var loginSec = document.getElementById("loginSection");
-  var dashSec  = document.getElementById("adminDashboard");
-  if (loginSec && dashSec) {
-    loginSec.style.display = "block";
-    dashSec.style.display  = "none";
-    setElVal("adminUser", "");
-    setElVal("adminPass", "");
-    var errEl = document.getElementById("loginError");
-    if (errEl) errEl.innerText = "";
+  if (typeof window.clerkSignOut === "function") {
+    window.clerkSignOut("admin.html");
   } else {
-    window.location.href = "admin.html";
+    hideAdminDashboard();
   }
 }
 
 function resetAllSystemData() {
-  if (!confirm("WARNING: This will permanently DELETE all labours, hajzri attendance, advances, and bank/UPI transfers. Continue?")) {
+  if (!confirm("WARNING: This will reset all attendance, advances, and bank/UPI transfers while keeping labour names and assigned wages. Continue?")) {
     return;
   }
-  clearAllLocalAndCloudData();
+  resetTransactionsKeepLabours();
   refreshAllAdminViews();
   var ws = document.getElementById("wageSummarySection");
   if (ws) ws.style.display = "none";
   var al = document.getElementById("advanceList");
   if (al) al.innerHTML = "";
-  showNotification("All data has been reset!", "success");
+  showNotification("Transactions reset! Labours and wages kept.", "success");
 }
 
 function loadPresetLabours() {
@@ -109,21 +93,6 @@ function loadPresetLabours() {
   refreshAllAdminViews();
   showNotification("Loaded " + count + " labours successfully!", "success");
 }
-
-window.addEventListener("DOMContentLoaded", function () {
-  var isMainAdminPage = !!document.getElementById("loginSection");
-  if (isMainAdminPage) {
-    if (sessionStorage.getItem("adminLoggedIn") === "true") {
-      showAdminDashboard();
-    }
-  } else {
-    if (sessionStorage.getItem("adminLoggedIn") !== "true") {
-      window.location.href = "admin.html";
-      return;
-    }
-    initAdminPageData();
-  }
-});
 
 // ─── OVERVIEW ─────────────────────────────────────────────────────────────────
 function refreshOverview() {

@@ -191,6 +191,13 @@ function clearAllLocalAndCloudData() {
   apiRequest("DELETE", "/reset-all");
 }
 
+function resetTransactionsKeepLabours() {
+  localStorage.removeItem("payroll_attendance");
+  localStorage.removeItem("payroll_advances");
+  localStorage.removeItem("payroll_transfers");
+  apiRequest("DELETE", "/reset-transactions");
+}
+
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
 
 function generateId(prefix) {

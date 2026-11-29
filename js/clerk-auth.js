@@ -124,7 +124,10 @@
                   showClerkLoadError("Clerk failed to initialize.");
                   return;
                 }
-                window.Clerk.load()
+                var loadOpts = window.__internal_ClerkUICtor
+                  ? { ui: { ClerkUI: window.__internal_ClerkUICtor } }
+                  : undefined;
+                window.Clerk.load(loadOpts)
                   .then(function () {
                     applyAuthState();
                     if (typeof window.Clerk.addListener === "function") {

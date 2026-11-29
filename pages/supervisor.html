@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#1e293b"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <title>Supervisor Portal - Construction Payroll</title>
+  <link rel="manifest" href="../manifest.json"/>
+  <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
+  <link rel="stylesheet" href="../css/basic.css"/>
+</head>
+<body>
+
+  <h1>&#128203; Supervisor Portal - Hajzri &amp; Wage Management</h1>
+  <a href="../index.html">&#8592; Back to Home</a>
+  <hr/>
+
+  <!-- ============ LOGIN ============ -->
+  <div id="loginSection">
+    <h2>Supervisor Login</h2>
+    <table>
+      <tr><td><label for="supUser">Username:</label></td><td><input type="text" id="supUser" placeholder="Enter username" onkeydown="if(event.key==='Enter') supLogin();"/></td></tr>
+      <tr><td><label for="supPass">Password:</label></td><td><input type="password" id="supPass" placeholder="Enter password" onkeydown="if(event.key==='Enter') supLogin();"/></td></tr>
+      <tr>
+        <td colspan="2">
+          <button type="button" onclick="supLogin()">Login</button>
+          &nbsp;
+          <button type="button" onclick="document.getElementById('supUser').value='supervisor'; document.getElementById('supPass').value='super123'; supLogin();">Quick Fill &amp; Login</button>
+        </td>
+      </tr>
+    </table>
+    <p id="loginError" style="color:red; font-weight:bold;"></p>
+    <p><small>Default credentials &mdash; Username: <b>supervisor</b> &nbsp; Password: <b>super123</b></small></p>
+  </div>
+
+  <!-- ============ DASHBOARD ============ -->
+  <div id="supDashboard" style="display:none;">
+
+    <h2>Welcome, Supervisor &nbsp; <button onclick="supLogout()">Logout</button></h2>
+    <hr/>
+
+    <!-- Navigation Tab Buttons -->
+    <button onclick="showTab('hajzri')">&#128204; Daily Hajzri</button>
+    &nbsp;
+    <button onclick="showTab('attendance')">&#128197; Attendance Sheet</button>
+    &nbsp;
+    <button onclick="showTab('wages')">&#128184; Wage Report</button>
+    &nbsp;
+    <button onclick="showTab('summary')">&#128202; Monthly Summary</button>
+
+    <hr/>
+
+    <!-- ======================================================== -->
+    <!-- ===== TAB 1: DAILY HAJZRI ============================= -->
+    <!-- ======================================================== -->
+    <div id="tab_hajzri">
+      <h3>&#128204; Mark Daily Hajzri (Attendance &amp; Overtime)</h3>
+
+      <table>
+        <tr>
+          <td><label><b>Select Date:</b></label></td>
+          <td><input type="date" id="hajzriDate" onchange="loadHajzri()"/></td>
+          <td>&nbsp;<button onclick="loadHajzri()">Load Hajzri</button></td>
+        </tr>
+      </table>
+
+      <br/>
+      <div id="hajzriStatus"></div>
+
+      <div id="hajzriTableWrapper" style="display:none;">
+        <h4>Marking attendance for: <span id="displayDate"></span></h4>
+
+        <!-- Search & Filters -->
+        <table cellpadding="4" cellspacing="0">
+          <tr>
+            <td>
+              <label><b>Search Labour:</b></label>
+              <input type="text" id="hajzriSearch" placeholder="Type labour name..." oninput="filterHajzriRows()"/>
+            </td>
+            <td>
+              <label><b>Filter Type:</b></label>
+              <select id="hajzriFilterType" onchange="filterHajzriRows()">
+                <option value="All">All Types</option>
+                <option value="Mistry">Mistry (Mason)</option>
+                <option value="Helper">Helper</option>
+              </select>
+            </td>
+            <td>
+              <button onclick="resetHajzriFilters()">Reset Filter</button>
+            </td>
+          </tr>
+        </table>
+
+        <br/>
+
+        <!-- Multi-select Bulk Actions -->
+        <fieldset>
+          <legend><b>Bulk Actions on Selected Labours (<span id="selectedCount">0</span> selected)</b></legend>
+          <p>
+            <button onclick="selectAllHajzri(true)">Select All</button>
+            &nbsp;
+            <button onclick="selectAllHajzri(false)">Deselect All</button>
+            &nbsp;|&nbsp;
+            <button onclick="bulkSetShift('Full Day')">&#10004; Full Day (8 hrs)</button>
+            &nbsp;
+            <button onclick="bulkSetShift('Half Day')">Half Day (4 hrs)</button>
+            &nbsp;
+            <button onclick="bulkSetShift('1.5 Day')">1.5 Day (12 hrs)</button>
+            &nbsp;
+            <button onclick="bulkSetShift('Absent')">&#10008; Absent (0 hrs)</button>
+            &nbsp;
+            <button onclick="bulkSetOtPrompt()">Set Extra OT Hours</button>
+          </p>
+          <p>
+            <b>Quick Page Actions:</b>
+            <button onclick="markAllShift('Full Day')">Mark All Full Day (8h)</button>
+            &nbsp;
+            <button onclick="markAllShift('Absent')">Mark All Absent (0h)</button>
+          </p>
+        </fieldset>
+
+        <br/>
+
+        <!-- Attendance Stats Counters -->
+        <table border="1" cellpadding="6" cellspacing="2">
+          <tr>
+            <td><b>Total Labours:</b> <span id="statTotal">0</span></td>
+            <td><b>Full Day (8h):</b> <span id="statPresent">0</span></td>
+            <td><b>Half Day (4h):</b> <span id="statHalf">0</span></td>
+            <td><b>1.5 Day (12h):</b> <span id="statOneHalf">0</span></td>
+            <td><b>Absent:</b> <span id="statAbsent">0</span></td>
+            <td><b>Total Hours:</b> <span id="statTotalHours">0</span> hrs</td>
+            <td><b>Est. Daily Wage Bill:</b> &#8377;<span id="statWageBill">0</span></td>
+          </tr>
+        </table>
+
+        <br/>
+
+        <table border="1" cellpadding="8" cellspacing="0" width="100%">
+          <thead>
+            <tr>
+              <th width="30"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAllCheckbox(this.checked)"/></th>
+              <th>Sr.</th>
+              <th>Name</th>
+              <th>Type</th>
+              <th>Daily Wage (&#8377;)</th>
+              <th>Shift / Attendance</th>
+              <th>Extra OT (hrs)</th>
+              <th>Total Hrs</th>
+              <th>Est. Today Wage (&#8377;)</th>
+              <th>Note / Site Work</th>
+            </tr>
+          </thead>
+          <tbody id="hajzriBody"></tbody>
+        </table>
+
+        <br/>
+        <button onclick="saveHajzri()">&#10003; Save All Hajzri Records</button>
+        &nbsp;
+        <span id="hajzriMsg"></span>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- ===== TAB 2: ATTENDANCE SHEET ========================== -->
+    <!-- ======================================================== -->
+    <div id="tab_attendance" style="display:none;">
+      <h3>&#128197; Attendance Sheet (Monthly View &amp; Print)</h3>
+
+      <table>
+        <tr>
+          <td><label><b>Select Month:</b></label></td>
+          <td><input type="month" id="attMonth"/></td>
+          <td>&nbsp;<button onclick="loadAttendanceSheet()">Load Sheet</button></td>
+        </tr>
+      </table>
+
+      <br/>
+
+      <div id="attendanceSheetWrapper" style="display:none;">
+
+        <!-- Filter & Search for Attendance Sheet -->
+        <table cellpadding="4" cellspacing="0">
+          <tr>
+            <td>
+              <label><b>Search Name:</b></label>
+              <input type="text" id="attSearch" placeholder="Type name..." oninput="filterAttSheetRows()"/>
+            </td>
+            <td>
+              <label><b>Filter Type:</b></label>
+              <select id="attFilterType" onchange="filterAttSheetRows()">
+                <option value="All">All Types</option>
+                <option value="Mistry">Mistry</option>
+                <option value="Helper">Helper</option>
+              </select>
+            </td>
+            <td>
+              <button onclick="resetAttSheetFilter()">Reset Filter</button>
+            </td>
+          </tr>
+        </table>
+
+        <br/>
+
+        <!-- Print Action Toolbar -->
+        <fieldset>
+          <legend><b>Print Options (<span id="attSelectedCount">0</span> selected)</b></legend>
+          <button onclick="selectAllAttRows(true)">Select All</button>
+          &nbsp;
+          <button onclick="selectAllAttRows(false)">Deselect All</button>
+          &nbsp;|&nbsp;
+          <button onclick="printAttendanceSheet('selected')">&#128438; Print Selected Labours Sheet</button>
+          &nbsp;
+          <button onclick="printAttendanceSheet('all')">&#128438; Print All Labours Sheet</button>
+        </fieldset>
+
+        <br/>
+
+        <div style="overflow-x:auto; width:100%;">
+          <table border="1" cellpadding="6" cellspacing="0" id="attMainTable" width="100%">
+            <thead id="attSheetHead"></thead>
+            <tbody id="attSheetBody"></tbody>
+          </table>
+        </div>
+
+        <br/>
+        <b>Legend:</b> P = Full Day (8 hrs) &nbsp;|&nbsp; H = Half Day (4 hrs) &nbsp;|&nbsp; 1.5 = 1.5 Day (12 hrs) &nbsp;|&nbsp; A = Absent &nbsp;|&nbsp; - = Not Marked
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- ===== TAB 3: DETAILED WAGE REPORT ====================== -->
+    <!-- ======================================================== -->
+    <div id="tab_wages" style="display:none;">
+      <h3>&#128184; Detailed Individual Wage Report</h3>
+
+      <table>
+        <tr>
+          <td><label><b>Select Labour:</b></label></td>
+          <td>
+            <select id="wageLabour">
+              <option value="">-- Select --</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td><label><b>Select Month:</b></label></td>
+          <td><input type="month" id="wageMonth"/></td>
+        </tr>
+        <tr>
+          <td colspan="2"><button onclick="loadWageReport()">Generate Detailed Report</button></td>
+        </tr>
+      </table>
+
+      <br/>
+
+      <div id="wageReportWrapper" style="display:none;">
+        <h4 id="wageReportTitle"></h4>
+
+        <button onclick="printIndividualWageSlip()">&#128438; Print Individual Labour Wage Slip</button>
+        <br/><br/>
+
+        <!-- Detailed Metrics -->
+        <table border="1" cellpadding="8" cellspacing="0" width="100%">
+          <tr>
+            <td><b>Labour ID:</b></td><td id="wr_id"></td>
+            <td><b>Full Name:</b></td><td id="wr_name"></td>
+          </tr>
+          <tr>
+            <td><b>Category / Type:</b></td><td id="wr_type"></td>
+            <td><b>Mobile No:</b></td><td id="wr_mobile"></td>
+          </tr>
+          <tr>
+            <td><b>Daily Wage Rate:</b></td><td id="wr_daily"></td>
+            <td><b>Hourly OT Rate (8hr base):</b></td><td id="wr_otRate"></td>
+          </tr>
+          <tr>
+            <td><b>Total Days in Month:</b></td><td id="wr_totalDays"></td>
+            <td><b>Full Days (8 hrs):</b></td><td id="wr_present"></td>
+          </tr>
+          <tr>
+            <td><b>Half Days (4 hrs):</b></td><td id="wr_half"></td>
+            <td><b>1.5 Days (12 hrs):</b></td><td id="wr_oneHalf"></td>
+          </tr>
+          <tr>
+            <td><b>Total Equivalent Days:</b></td><td id="wr_equivDays"></td>
+            <td><b>Days Absent / Off:</b></td><td id="wr_absent"></td>
+          </tr>
+          <tr>
+            <td><b>Total Hours Worked:</b></td><td id="wr_totalHours"></td>
+            <td><b>Extra OT Hours:</b></td><td id="wr_otHours"></td>
+          </tr>
+          <tr>
+            <td><b>Shift / Regular Wage Total:</b></td><td id="wr_regGross"></td>
+            <td><b>Extra OT Wage Total:</b></td><td id="wr_otGross"></td>
+          </tr>
+          <tr>
+            <td><b>Total Gross Wages Earned:</b></td><td id="wr_gross"></td>
+            <td><b>Total Advance / Kharcha Paid:</b></td><td id="wr_advance"></td>
+          </tr>
+          <tr>
+            <td><b>Net Payable Amount:</b></td><td colspan="3"><b><span id="wr_net"></span></b></td>
+          </tr>
+        </table>
+
+        <br/>
+        <h4>Day-wise Attendance &amp; Earning Register</h4>
+        <table border="1" cellpadding="6" cellspacing="0" width="100%">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Day</th>
+              <th>Shift / Status</th>
+              <th>Base Hrs</th>
+              <th>Extra OT</th>
+              <th>Total Hrs</th>
+              <th>Shift Wage (&#8377;)</th>
+              <th>OT Wage (&#8377;)</th>
+              <th>Total Earned (&#8377;)</th>
+              <th>Site Work / Note</th>
+            </tr>
+          </thead>
+          <tbody id="dayWiseBody"></tbody>
+          <tfoot id="dayWiseFoot"></tfoot>
+        </table>
+
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- ===== TAB 4: MONTHLY SUMMARY =========================== -->
+    <!-- ======================================================== -->
+    <div id="tab_summary" style="display:none;">
+      <h3>&#128202; Monthly Payroll Summary &amp; Disbursement Register</h3>
+
+      <table>
+        <tr>
+          <td><label><b>Select Month:</b></label></td>
+          <td><input type="month" id="sumMonth"/></td>
+          <td>&nbsp;<button onclick="loadMonthlySummary()">Generate Summary</button></td>
+        </tr>
+      </table>
+
+      <br/>
+
+      <div id="monthlySummaryWrapper" style="display:none;">
+
+        <!-- Filter & Search for Monthly Summary -->
+        <table cellpadding="4" cellspacing="0">
+          <tr>
+            <td>
+              <label><b>Search Name:</b></label>
+              <input type="text" id="sumSearch" placeholder="Search name..." oninput="filterSummaryRows()"/>
+            </td>
+            <td>
+              <label><b>Filter Type:</b></label>
+              <select id="sumFilterType" onchange="filterSummaryRows()">
+                <option value="All">All Types</option>
+                <option value="Mistry">Mistry</option>
+                <option value="Helper">Helper</option>
+              </select>
+            </td>
+            <td>
+              <button onclick="resetSummaryFilter()">Reset Filter</button>
+            </td>
+          </tr>
+        </table>
+
+        <br/>
+
+        <!-- Print Action Toolbar -->
+        <fieldset>
+          <legend><b>Print Summary &amp; Slips (<span id="sumSelectedCount">0</span> selected)</b></legend>
+          <button onclick="selectAllSummaryRows(true)">Select All</button>
+          &nbsp;
+          <button onclick="selectAllSummaryRows(false)">Deselect All</button>
+          &nbsp;|&nbsp;
+          <button onclick="printSummary('selected')">&#128438; Print Selected Labours Summary</button>
+          &nbsp;
+          <button onclick="printSummary('all')">&#128438; Print All Labours Summary</button>
+        </fieldset>
+
+        <br/>
+
+        <h4 id="summarySheetTitle"></h4>
+
+        <table border="1" cellpadding="8" cellspacing="0" width="100%" id="summaryTable">
+          <thead>
+            <tr>
+              <th width="30"><input type="checkbox" id="selectAllSummaryCheckbox" onchange="toggleSelectAllSummaryCheckbox(this.checked)"/></th>
+              <th>SR.</th>
+              <th>NAME</th>
+              <th>DAY</th>
+              <th>RATE</th>
+              <th>PAGAR</th>
+              <th>ADVANCE</th>
+              <th>BALLENCE</th>
+              <th>Print Slip</th>
+            </tr>
+          </thead>
+          <tbody id="monthlySummaryBody"></tbody>
+          <tfoot id="monthlySummaryFoot"></tfoot>
+        </table>
+
+      </div>
+    </div>
+
+    <hr/>
+    <p><small>&#9888; All data is stored in browser localStorage. Pure HTML &amp; JS (No CSS).</small></p>
+
+  </div><!-- end supDashboard -->
+
+  <!-- Scripts -->
+  <script src="../js/storage.js?v=5"></script>
+  <script src="../js/seed_labours.js?v=5"></script>
+  <script src="../js/supervisor.js?v=5"></script>
+
+</body>
+</html>

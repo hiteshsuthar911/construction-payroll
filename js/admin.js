@@ -1,0 +1,605 @@
+/**
+ * admin.js
+ * Shared logic for all Admin Portal pages:
+ * - pages/admin.html (Login + Overview)
+ * - pages/admin-add-labour.html
+ * - pages/admin-labours.html
+ * - pages/admin-transfers.html
+ * - pages/admin-transfer-history.html
+ * - pages/admin-wage-summary.html
+ * - pages/admin-advances.html
+ * Depends on: js/storage.js, js/seed_labours.js
+ */
+
+// ─── CREDENTIALS ──────────────────────────────────────────────────────────────
+var ADMIN_USER = "admin";
+var ADMIN_PASS = "admin123";
+
+function setElVal(id, val) {
+  var el = document.getElementById(id);
+  if (el) el.value = val;
+}
+
+// ─── LOGIN / LOGOUT & PAGE INIT ───────────────────────────────────────────────
+function initAdminPageData() {
+  if (typeof seedPresetLaboursIfEmpty === "function") {
+    seedPresetLaboursIfEmpty();
+  }
+
+  var today = todayString();
+  var month = thisMonthString();
+  setElVal("joiningDate",   today);
+  setElVal("advanceDate",   today);
+  setElVal("transferDate",  today);
+  setElVal("summaryMonth",  month);
+  setElVal("transferMonth", month);
+
+  try { refreshAllAdminViews(); } catch (e) { console.error(e); }
+
+  syncFromBackend(function (status) {
+    var statusEl = document.getElementById("dbStatus");
+    if (statusEl) statusEl.innerText = status.label;
+    try { refreshAllAdminViews(); } catch (e) { console.error(e); }
+  });
+}
+
+function showAdminDashboard() {
+  var loginSec = document.getElementById("loginSection");
+  var dashSec  = document.getElementById("adminDashboard");
+  if (loginSec) loginSec.style.display = "none";
+  if (dashSec)  dashSec.style.display  = "block";
+  initAdminPageData();
+}
+
+function adminLogin() {
+  var userEl = document.getElementById("adminUser");
+  var passEl = document.getElementById("adminPass");
+  var errEl  = document.getElementById("loginError");
+  var user = userEl ? userEl.value.trim().toLowerCase() : "";
+  var pass = passEl ? passEl.value.trim() : "";
+
+  if (user === ADMIN_USER && pass === ADMIN_PASS) {
+    sessionStorage.setItem("adminLoggedIn", "true");
+    if (errEl) errEl.innerText = "";
+    showAdminDashboard();
+  } else {
+    if (errEl) errEl.innerText = "Invalid username or password. (Use: admin / admin123)";
+  }
+}
+
+function refreshAllAdminViews() {
+  refreshOverview();
+  renderLabourList();
+  populateLabourDropdowns();
+  renderTransfers();
+}
+
+function adminLogout() {
+  sessionStorage.removeItem("adminLoggedIn");
+  var loginSec = document.getElementById("loginSection");
+  var dashSec  = document.getElementById("adminDashboard");
+  if (loginSec && dashSec) {
+    loginSec.style.display = "block";
+    dashSec.style.display  = "none";
+    setElVal("adminUser", "");
+    setElVal("adminPass", "");
+    var errEl = document.getElementById("loginError");
+    if (errEl) errEl.innerText = "";
+  } else {
+    window.location.href = "admin.html";
+  }
+}
+
+function resetAllSystemData() {
+  if (!confirm("WARNING: This will permanently DELETE all labours, hajzri attendance, advances, and bank/UPI transfers. Continue?")) {
+    return;
+  }
+  clearAllLocalAndCloudData();
+  refreshAllAdminViews();
+  var ws = document.getElementById("wageSummarySection");
+  if (ws) ws.style.display = "none";
+  var al = document.getElementById("advanceList");
+  if (al) al.innerHTML = "";
+  alert("All data has been reset!");
+}
+
+function loadPresetLabours() {
+  if (!confirm("Load all 52 Mistry & Helper labours from your list?")) return;
+  var count = importAllPresetLabours();
+  refreshAllAdminViews();
+  alert("Loaded " + count + " labours successfully!");
+}
+
+window.addEventListener("DOMContentLoaded", function () {
+  var isMainAdminPage = !!document.getElementById("loginSection");
+  if (isMainAdminPage) {
+    if (sessionStorage.getItem("adminLoggedIn") === "true") {
+      showAdminDashboard();
+    }
+  } else {
+    if (sessionStorage.getItem("adminLoggedIn") !== "true") {
+      window.location.href = "admin.html";
+      return;
+    }
+    initAdminPageData();
+  }
+});
+
+// ─── OVERVIEW ─────────────────────────────────────────────────────────────────
+function refreshOverview() {
+  var totalEl   = document.getElementById("totalLabours");
+  var mistryEl  = document.getElementById("totalMistry");
+  var helperEl  = document.getElementById("totalHelpers");
+  var paidEl    = document.getElementById("totalTransferred");
+  if (!totalEl && !mistryEl && !helperEl && !paidEl) return;
+
+  var labours = getActiveLabours();
+  if (totalEl)  totalEl.innerText  = labours.length;
+  if (mistryEl) mistryEl.innerText = labours.filter(function (l) { return l.type === "Mistry"; }).length;
+  if (helperEl) helperEl.innerText = labours.filter(function (l) { return l.type === "Helper"; }).length;
+
+  if (paidEl) {
+    var totalPaid = getTransfers()
+      .filter(function (t) { return t.status === "Completed"; })
+      .reduce(function (s, t) { return s + Number(t.amount || 0); }, 0);
+    paidEl.innerText = totalPaid;
+  }
+}
+
+// ─── ADD LABOUR (WITH BANK & UPI) ─────────────────────────────────────────────
+function addLabour() {
+  var name    = document.getElementById("labourName").value.trim();
+  var type    = document.getElementById("labourType").value;
+  var wage    = document.getElementById("dailyWage").value.trim();
+  var mobile  = document.getElementById("mobileNo").value.trim();
+  var address = document.getElementById("labourAddress").value.trim();
+  var joining = document.getElementById("joiningDate").value;
+  var aadhar  = document.getElementById("aadharNo").value.trim();
+
+  var paymentMode = document.getElementById("paymentMode").value;
+  var upiId       = document.getElementById("upiId").value.trim();
+  var upiApp      = document.getElementById("upiApp").value;
+  var bankHolder  = document.getElementById("bankHolderName").value.trim();
+  var bankName    = document.getElementById("bankName").value.trim();
+  var bankAcc     = document.getElementById("bankAccountNo").value.trim();
+  var bankIfsc    = document.getElementById("bankIfsc").value.trim().toUpperCase();
+  var bankBranch  = document.getElementById("bankBranch").value.trim();
+
+  var msg = document.getElementById("formMsg");
+
+  if (!name)                                     { showMsg(msg, "ERROR: Name is required.", "red");          return; }
+  if (!type)                                     { showMsg(msg, "ERROR: Please select labour type.", "red"); return; }
+  if (!wage || isNaN(wage) || Number(wage) < 0)  { showMsg(msg, "ERROR: Enter a valid daily wage.", "red");  return; }
+
+  var labours = getAllLabours();
+  var labour = {
+    id:         generateId("LAB"),
+    name:       name,
+    type:       type,
+    dailyWage:  Number(wage),
+    mobile:     mobile,
+    address:    address,
+    joining:    joining,
+    aadhar:     aadhar,
+    status:     "Active",
+    paymentMode: paymentMode,
+    upiId:       upiId,
+    upiApp:      upiApp,
+    bankDetails: {
+      accountHolderName: bankHolder,
+      bankName:          bankName,
+      accountNumber:     bankAcc,
+      ifscCode:          bankIfsc,
+      branchName:        bankBranch
+    },
+    createdAt:  new Date().toISOString()
+  };
+
+  labours.push(labour);
+  saveLabours(labours);
+  apiCreateLabour(labour);
+
+  showMsg(msg, "SUCCESS: Labour '" + name + "' added with Bank/UPI details!", "green");
+  clearAddForm();
+  refreshAllAdminViews();
+}
+
+function clearAddForm() {
+  [
+    "labourName","labourType","dailyWage","mobileNo","labourAddress","aadharNo",
+    "upiId","upiApp","bankHolderName","bankName","bankAccountNo","bankIfsc","bankBranch"
+  ].forEach(function (id) {
+    setElVal(id, "");
+  });
+  setElVal("paymentMode", "Cash");
+}
+
+// ─── RENDER LABOUR LIST ───────────────────────────────────────────────────────
+function renderLabourList() {
+  var tbody = document.getElementById("labourTableBody");
+  if (!tbody) return;
+
+  var filterEl = document.getElementById("filterType");
+  var searchEl = document.getElementById("searchName");
+  var filter = filterEl ? filterEl.value : "All";
+  var search = searchEl ? searchEl.value.toLowerCase() : "";
+
+  var labours = getAllLabours();
+  if (filter !== "All") labours = labours.filter(function (l) { return l.type === filter; });
+  if (search)           labours = labours.filter(function (l) { return l.name.toLowerCase().includes(search); });
+
+  if (labours.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" align="center">No labours found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = labours.map(function (l, i) {
+    var b = l.bankDetails || {};
+    var bankText = (b.bankName || b.accountNumber || b.ifscCode)
+      ? ((b.bankName || "-") + " | A/C: " + (b.accountNumber || "-") + " | IFSC: " + (b.ifscCode || "-"))
+      : "-";
+    var upiText = l.upiId ? (l.upiId + (l.upiApp ? " (" + l.upiApp + ")" : "")) : "-";
+
+    return '<tr>' +
+      '<td>' + (i + 1) + '</td>' +
+      '<td><b>' + l.name + '</b><br/><small>' + (l.address || "") + '</small></td>' +
+      '<td>' + l.type + '</td>' +
+      '<td>&#8377;' + l.dailyWage + '</td>' +
+      '<td>' + (l.mobile || "-") + '</td>' +
+      '<td>' + (l.paymentMode || "Cash") + '</td>' +
+      '<td>' + upiText + '</td>' +
+      '<td>' + bankText + '</td>' +
+      '<td>' + l.status + '</td>' +
+      '<td>' +
+        '<button onclick="openEdit(\'' + l.id + '\')">Edit</button> ' +
+        '<button onclick="toggleStatus(\'' + l.id + '\')">' + (l.status === "Active" ? "Deactivate" : "Activate") + '</button> ' +
+        '<button onclick="deleteLabour(\'' + l.id + '\')">Delete</button>' +
+      '</td>' +
+    '</tr>';
+  }).join("");
+}
+
+// ─── EDIT LABOUR ──────────────────────────────────────────────────────────────
+function openEdit(id) {
+  var l = getLabourById(id);
+  if (!l) return;
+  var b = l.bankDetails || {};
+
+  setElVal("editId",          l.id);
+  setElVal("editName",        l.name);
+  setElVal("editType",        l.type);
+  setElVal("editWage",        l.dailyWage);
+  setElVal("editMobile",      l.mobile  || "");
+  setElVal("editAddress",     l.address || "");
+  setElVal("editJoining",     l.joining || "");
+  setElVal("editAadhar",      l.aadhar  || "");
+  setElVal("editStatus",      l.status);
+  setElVal("editPaymentMode", l.paymentMode || "Cash");
+  setElVal("editUpiId",       l.upiId || "");
+  setElVal("editUpiApp",      l.upiApp || "");
+  setElVal("editBankHolder",  b.accountHolderName || "");
+  setElVal("editBankName",    b.bankName || "");
+  setElVal("editBankAccount", b.accountNumber || "");
+  setElVal("editBankIfsc",    b.ifscCode || "");
+  setElVal("editBankBranch",  b.branchName || "");
+
+  var editMsg = document.getElementById("editMsg");
+  if (editMsg) editMsg.innerText = "";
+  var editSec = document.getElementById("editSection");
+  if (editSec) {
+    editSec.style.display = "block";
+    editSec.scrollIntoView();
+  }
+}
+
+function saveEdit() {
+  var id      = document.getElementById("editId").value;
+  var name    = document.getElementById("editName").value.trim();
+  var type    = document.getElementById("editType").value;
+  var wage    = document.getElementById("editWage").value;
+  var mobile  = document.getElementById("editMobile").value.trim();
+  var address = document.getElementById("editAddress").value.trim();
+  var joining = document.getElementById("editJoining").value;
+  var aadhar  = document.getElementById("editAadhar").value.trim();
+  var status  = document.getElementById("editStatus").value;
+
+  var paymentMode = document.getElementById("editPaymentMode").value;
+  var upiId       = document.getElementById("editUpiId").value.trim();
+  var upiApp      = document.getElementById("editUpiApp").value;
+  var bankHolder  = document.getElementById("editBankHolder").value.trim();
+  var bankName    = document.getElementById("editBankName").value.trim();
+  var bankAccount = document.getElementById("editBankAccount").value.trim();
+  var bankIfsc    = document.getElementById("editBankIfsc").value.trim().toUpperCase();
+  var bankBranch  = document.getElementById("editBankBranch").value.trim();
+
+  var msg = document.getElementById("editMsg");
+
+  if (!name)                                    { showMsg(msg, "ERROR: Name is required.", "red");  return; }
+  if (!wage || isNaN(wage) || Number(wage) < 0) { showMsg(msg, "ERROR: Enter valid wage.", "red"); return; }
+
+  var labours = getAllLabours();
+  var idx = labours.findIndex(function (x) { return x.id === id; });
+  if (idx === -1) { showMsg(msg, "ERROR: Labour not found.", "red"); return; }
+
+  labours[idx] = Object.assign({}, labours[idx], {
+    name: name, type: type, dailyWage: Number(wage),
+    mobile: mobile, address: address, joining: joining,
+    aadhar: aadhar, status: status,
+    paymentMode: paymentMode, upiId: upiId, upiApp: upiApp,
+    bankDetails: {
+      accountHolderName: bankHolder,
+      bankName:          bankName,
+      accountNumber:     bankAccount,
+      ifscCode:          bankIfsc,
+      branchName:        bankBranch
+    }
+  });
+
+  saveLabours(labours);
+  apiUpdateLabour(labours[idx]);
+  showMsg(msg, "SUCCESS: Labour updated!", "green");
+  refreshAllAdminViews();
+  setTimeout(function () {
+    var editSec = document.getElementById("editSection");
+    if (editSec) editSec.style.display = "none";
+  }, 800);
+}
+
+function cancelEdit() {
+  var editSec = document.getElementById("editSection");
+  if (editSec) editSec.style.display = "none";
+}
+
+function toggleStatus(id) {
+  var labours = getAllLabours();
+  var idx = labours.findIndex(function (x) { return x.id === id; });
+  if (idx === -1) return;
+  labours[idx].status = labours[idx].status === "Active" ? "Inactive" : "Active";
+  saveLabours(labours);
+  apiUpdateLabour(labours[idx]);
+  refreshAllAdminViews();
+}
+
+function deleteLabour(id) {
+  if (!confirm("Are you sure you want to DELETE this labour? This cannot be undone.")) return;
+  saveLabours(getAllLabours().filter(function (x) { return x.id !== id; }));
+  apiDeleteLabour(id);
+  refreshAllAdminViews();
+}
+
+// ─── POPULATE DROPDOWNS ───────────────────────────────────────────────────────
+function populateLabourDropdowns() {
+  var labours = getActiveLabours();
+  var opts = labours.map(function (l) {
+    return '<option value="' + l.id + '">' + l.name + ' (' + l.type + ')</option>';
+  }).join("");
+
+  var advEl  = document.getElementById("advanceLabour");
+  var viewEl = document.getElementById("viewAdvanceLabour");
+  var txEl   = document.getElementById("transferLabour");
+  var fTxEl  = document.getElementById("filterTransferLabour");
+
+  if (advEl)  advEl.innerHTML  = '<option value="">-- Select --</option>' + opts;
+  if (viewEl) viewEl.innerHTML = '<option value="">-- Select Labour --</option>' + opts;
+  if (txEl)   txEl.innerHTML   = '<option value="">-- Select Labour --</option>' + opts;
+  if (fTxEl)  fTxEl.innerHTML  = '<option value="All">All Labours</option>' + opts;
+}
+
+// ─── BANK & UPI TRANSFERS ─────────────────────────────────────────────────────
+function showSelectedLabourBankInfo() {
+  var id = document.getElementById("transferLabour").value;
+  var preview = document.getElementById("transferBankPreview");
+  if (!preview) return;
+  if (!id) {
+    preview.innerHTML = "<i>Select a labour to view their Bank A/C &amp; UPI ID.</i>";
+    return;
+  }
+  var l = getLabourById(id);
+  if (!l) return;
+
+  var b = l.bankDetails || {};
+  var bankStr = (b.accountNumber || b.bankName)
+    ? ("Bank: <b>" + (b.bankName || "-") + "</b> | A/C: <b>" + (b.accountNumber || "-") + "</b> | IFSC: <b>" + (b.ifscCode || "-") + "</b> | Holder: " + (b.accountHolderName || l.name))
+    : "No Bank Account saved";
+  var upiStr = l.upiId ? ("UPI ID: <b>" + l.upiId + "</b> (" + (l.upiApp || "UPI") + ")") : "No UPI ID saved";
+
+  preview.innerHTML = "Preferred: <b>" + (l.paymentMode || "Cash") + "</b> &nbsp;|&nbsp; " + upiStr + " &nbsp;|&nbsp; " + bankStr;
+
+  if (l.paymentMode === "UPI" || l.paymentMode === "Bank Transfer" || l.paymentMode === "Cash") {
+    setElVal("transferMode", l.paymentMode);
+  }
+}
+
+function recordTransfer() {
+  var labourId = document.getElementById("transferLabour").value;
+  var month    = document.getElementById("transferMonth").value;
+  var mode     = document.getElementById("transferMode").value;
+  var amount   = document.getElementById("transferAmount").value;
+  var date     = document.getElementById("transferDate").value;
+  var utr      = document.getElementById("transferUtr").value.trim();
+  var status   = document.getElementById("transferStatus").value;
+  var note     = document.getElementById("transferNote").value.trim();
+  var msg      = document.getElementById("transferMsg");
+
+  if (!labourId)                                     { showMsg(msg, "ERROR: Select a labour.", "red");      return; }
+  if (!amount || isNaN(amount) || Number(amount) <= 0) { showMsg(msg, "ERROR: Enter valid amount.", "red"); return; }
+  if (!date)                                         { showMsg(msg, "ERROR: Select transfer date.", "red"); return; }
+
+  var l = getLabourById(labourId);
+  var b = (l && l.bankDetails) ? l.bankDetails : {};
+  var bankSnapshot = "Cash";
+  if (mode === "UPI") {
+    bankSnapshot = (l && l.upiId) ? l.upiId : "UPI";
+  } else if (mode === "Bank Transfer") {
+    bankSnapshot = (b.bankName || "Bank") + " A/C: " + (b.accountNumber || "-") + " (" + (b.ifscCode || "-") + ")";
+  }
+
+  var transfer = {
+    id:           generateId("TXN"),
+    labourId:     labourId,
+    labourName:   l ? l.name : "",
+    month:        month,
+    amount:       Number(amount),
+    date:         date,
+    paymentMode:  mode,
+    utrNumber:    utr,
+    bankSnapshot: bankSnapshot,
+    status:       status,
+    note:         note,
+    createdAt:    new Date().toISOString()
+  };
+
+  var transfers = getTransfers();
+  transfers.unshift(transfer);
+  saveTransfers(transfers);
+  apiCreateTransfer(transfer);
+
+  showMsg(msg, "SUCCESS: " + mode + " of \u20B9" + amount + " recorded for " + (l ? l.name : "labour") + "!", "green");
+  setElVal("transferAmount", "");
+  setElVal("transferUtr", "");
+  setElVal("transferNote", "");
+  renderTransfers();
+  refreshOverview();
+}
+
+function renderTransfers() {
+  var tbody = document.getElementById("transferTableBody");
+  if (!tbody) return;
+
+  var fLabourEl = document.getElementById("filterTransferLabour");
+  var fModeEl   = document.getElementById("filterTransferMode");
+  var filterLabour = fLabourEl ? fLabourEl.value : "All";
+  var filterMode   = fModeEl   ? fModeEl.value   : "All";
+  var transfers    = getTransfers();
+
+  if (filterLabour !== "All") transfers = transfers.filter(function (t) { return t.labourId === filterLabour; });
+  if (filterMode   !== "All") transfers = transfers.filter(function (t) { return t.paymentMode === filterMode; });
+
+  if (transfers.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="11" align="center">No transfers recorded yet.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = transfers.map(function (t, i) {
+    var l = getLabourById(t.labourId);
+    var lName = t.labourName || (l ? l.name : t.labourId);
+    return '<tr>' +
+      '<td>' + (i + 1) + '</td>' +
+      '<td>' + t.date + '</td>' +
+      '<td>' + lName + '</td>' +
+      '<td>' + (t.month || "-") + '</td>' +
+      '<td>' + t.paymentMode + '</td>' +
+      '<td>' + (t.bankSnapshot || "-") + '</td>' +
+      '<td>' + (t.utrNumber || "-") + '</td>' +
+      '<td><b>&#8377;' + t.amount + '</b></td>' +
+      '<td>' + t.status + '</td>' +
+      '<td>' + (t.note || "-") + '</td>' +
+      '<td><button onclick="deleteTransfer(\'' + t.id + '\')">Delete</button></td>' +
+    '</tr>';
+  }).join("");
+}
+
+function deleteTransfer(id) {
+  if (!confirm("Delete this transfer record?")) return;
+  saveTransfers(getTransfers().filter(function (t) { return t.id !== id; }));
+  apiDeleteTransfer(id);
+  renderTransfers();
+  refreshOverview();
+}
+
+// ─── WAGE SUMMARY (ADMIN VIEW) ────────────────────────────────────────────────
+function loadWageSummary() {
+  var month = document.getElementById("summaryMonth").value;
+  if (!month) { alert("Please select a month."); return; }
+
+  var labours = getActiveLabours();
+  var grandTotal = 0;
+
+  var rows = labours.map(function (l, i) {
+    var stats   = calcMonthStats(l.id, month, l.dailyWage);
+    var advance = calcMonthAdvance(l.id, month);
+    var net     = stats.gross - advance;
+    grandTotal += net;
+    return '<tr>' +
+      '<td>' + (i + 1) + '</td>' +
+      '<td>' + l.name + '</td>' +
+      '<td>' + l.type + '</td>' +
+      '<td>&#8377;' + l.dailyWage + '</td>' +
+      '<td>' + stats.totalDaysEquivalent + ' days (' + stats.totalHours + ' hrs)</td>' +
+      '<td>&#8377;' + stats.gross.toFixed(2) + '</td>' +
+      '<td>&#8377;' + advance.toFixed(2) + '</td>' +
+      '<td>&#8377;' + net.toFixed(2) + '</td>' +
+    '</tr>';
+  });
+
+  document.getElementById("summaryBody").innerHTML = rows.join("") || '<tr><td colspan="8" align="center">No data.</td></tr>';
+  document.getElementById("grandTotal").innerText = grandTotal.toFixed(2);
+  document.getElementById("wageSummarySection").style.display = "block";
+}
+
+// ─── ADVANCES ─────────────────────────────────────────────────────────────────
+function addAdvance() {
+  var labourId = document.getElementById("advanceLabour").value;
+  var amount   = document.getElementById("advanceAmt").value;
+  var date     = document.getElementById("advanceDate").value;
+  var mode     = document.getElementById("advanceMode").value;
+  var utr      = document.getElementById("advanceUtr").value.trim();
+  var note     = document.getElementById("advanceNote").value.trim();
+  var msg      = document.getElementById("advanceMsg");
+
+  if (!labourId)                                     { showMsg(msg, "ERROR: Select a labour.", "red");      return; }
+  if (!amount || isNaN(amount) || Number(amount) <= 0) { showMsg(msg, "ERROR: Enter valid amount.", "red"); return; }
+  if (!date)                                         { showMsg(msg, "ERROR: Select date.", "red");          return; }
+
+  var adv = {
+    id:          generateId("ADV"),
+    labourId:    labourId,
+    amount:      Number(amount),
+    date:        date,
+    paymentMode: mode,
+    utrNumber:   utr,
+    note:        note,
+    createdAt:   new Date().toISOString()
+  };
+
+  var advances = getAdvances();
+  advances.push(adv);
+  saveAdvances(advances);
+  apiCreateAdvance(adv);
+
+  showMsg(msg, "SUCCESS: Advance of \u20B9" + amount + " (" + mode + ") recorded.", "green");
+  setElVal("advanceAmt", "");
+  setElVal("advanceUtr", "");
+  setElVal("advanceNote", "");
+  viewAdvances();
+}
+
+function viewAdvances() {
+  var viewEl = document.getElementById("viewAdvanceLabour");
+  var div    = document.getElementById("advanceList");
+  if (!viewEl || !div) return;
+
+  var labourId = viewEl.value;
+  if (!labourId) { div.innerHTML = ""; return; }
+
+  var advances = getAdvances().filter(function (a) { return a.labourId === labourId; });
+  if (advances.length === 0) { div.innerHTML = "<p>No advances recorded for this labour.</p>"; return; }
+
+  var total = 0;
+  var rows = advances.map(function (a, i) {
+    total += a.amount;
+    return '<tr><td>' + (i+1) + '</td><td>' + a.date + '</td><td>' + (a.paymentMode || "Cash") + '</td><td>' + (a.utrNumber || "-") + '</td><td>&#8377;' + a.amount + '</td><td>' + (a.note || "-") + '</td></tr>';
+  }).join("");
+
+  div.innerHTML = '<br/><table border="1" cellpadding="6" cellspacing="0">' +
+    '<thead><tr><th>Sr.</th><th>Date</th><th>Mode</th><th>UTR / Ref</th><th>Amount (&#8377;)</th><th>Note</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody>' +
+    '<tfoot><tr><td colspan="4"><b>Total</b></td><td><b>&#8377;' + total + '</b></td><td></td></tr></tfoot>' +
+    '</table>';
+}
+
+// ─── UTILITY ──────────────────────────────────────────────────────────────────
+function showMsg(el, text, color) {
+  if (!el) return;
+  el.innerText   = text;
+  el.style.color = color;
+}

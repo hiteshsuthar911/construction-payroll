@@ -1,0 +1,19 @@
+{
+  "name": "Construction Payroll & Hajzri System",
+  "short_name": "Payroll App",
+  "description": "Mason (Mistry) & Helper Labour Management, Daily Hajzri, Overtime & Wage Register",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e293b",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

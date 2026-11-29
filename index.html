@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#1e293b"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <title>Construction Payroll System</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg"/>
+  <link rel="apple-touch-icon" href="icons/icon.svg"/>
+  <link rel="stylesheet" href="css/basic.css"/>
+</head>
+<body>
+
+  <h1>&#127959; Construction Payroll &amp; Hajzri System</h1>
+  <p>Mason (Mistry) &amp; Helper Labour Management, Daily Hajzri, Overtime &amp; Wage Registers</p>
+
+  <div id="pwaInstallBox">
+    <button id="installAppBtn" style="display:none;" onclick="installMobileApp()">&#128241; Install Mobile App</button>
+    <small id="pwaHint">Tip: On Android Chrome tap <b>Menu &rarr; Add to Home screen</b>, or on iPhone Safari tap <b>Share &rarr; Add to Home Screen</b> to use as a Mobile App.</small>
+  </div>
+
+  <hr/>
+
+  <h2>Select Your Portal</h2>
+
+  <table id="portalCardsTable" border="1" cellpadding="20" cellspacing="5">
+    <tr>
+      <td align="center">
+        <h3>&#128274; Admin Portal</h3>
+        <p>Register labours, configure daily wage rates, manage worker directory, and record advance payments.</p>
+        <br/>
+        <a href="pages/admin.html"><button>Go to Admin Portal</button></a>
+        <br/><br/>
+        <small>Login: <b>admin</b> / <b>admin123</b></small>
+      </td>
+      <td align="center">
+        <h3>&#128203; Supervisor Portal</h3>
+        <p>Mark daily hajzri, log overtime hours, generate attendance sheets, and print wage slips.</p>
+        <br/>
+        <a href="pages/supervisor.html"><button>Go to Supervisor Portal</button></a>
+        <br/><br/>
+        <small>Login: <b>supervisor</b> / <b>super123</b></small>
+      </td>
+    </tr>
+  </table>
+
+  <hr/>
+  <h3>&#128218; How to Use</h3>
+  <ol>
+    <li><b>Add Workers:</b> Open <b>Admin Portal</b> &rarr; Add your Mistry and Helper labours with their daily wages.</li>
+    <li><b>Daily Attendance:</b> Open <b>Supervisor Portal</b> &rarr; Use <b>Daily Hajzri</b> to mark Present/Absent, Half-Day, and OT hours.</li>
+    <li><b>Review Wages:</b> Check <b>Detailed Wage Report</b> for day-wise calculations and print salary slips.</li>
+    <li><b>Pay Advances:</b> Use <b>Admin Portal</b> to record any advance payments given to labours.</li>
+    <li><b>Monthly Payout:</b> Generate <b>Monthly Summary</b> to print complete payout sheets with signature lines.</li>
+  </ol>
+
+  <hr/>
+  <p><small>&#9888; Syncs with MongoDB Atlas Cloud when online, with automatic localStorage fallback.</small></p>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(function () {});
+    }
+
+    var deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      var btn = document.getElementById("installAppBtn");
+      if (btn) btn.style.display = "inline-block";
+    });
+
+    function installMobileApp() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function () {
+        deferredPrompt = null;
+        var btn = document.getElementById("installAppBtn");
+        if (btn) btn.style.display = "none";
+      });
+    }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#1e293b"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <title>Transfer History - Admin Portal</title>
+  <link rel="manifest" href="../manifest.json"/>
+  <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
+  <link rel="stylesheet" href="../css/basic.css"/>
+</head>
+<body>
+
+  <h1>&#128220; Transfer History</h1>
+  <p><b>Database Status:</b> <span id="dbStatus">Checking...</span></p>
+  <p>
+    <a href="admin.html"><button>&#128202; Dashboard</button></a>
+    <a href="admin-add-labour.html"><button>&#10133; Add New Labour</button></a>
+    <a href="admin-labours.html"><button>&#128101; All Registered Labours</button></a>
+    <a href="admin-transfers.html"><button>&#127974; Bank &amp; UPI Transfers</button></a>
+    <a href="admin-transfer-history.html"><button><b>&#128220; Transfer History</b></button></a>
+    <a href="admin-wage-summary.html"><button>&#128184; Monthly Wage Summary</button></a>
+    <a href="admin-advances.html"><button>&#128178; Add / View Advances</button></a>
+    <button onclick="adminLogout()">Logout</button>
+  </p>
+  <hr/>
+
+  <table>
+    <tr>
+      <td><label><b>Filter by Labour:</b></label></td>
+      <td>
+        <select id="filterTransferLabour" onchange="renderTransfers()">
+          <option value="All">All Labours</option>
+        </select>
+      </td>
+      <td><label><b>Filter by Mode:</b></label></td>
+      <td>
+        <select id="filterTransferMode" onchange="renderTransfers()">
+          <option value="All">All Modes</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="UPI">UPI</option>
+          <option value="Cash">Cash</option>
+        </select>
+      </td>
+    </tr>
+  </table>
+
+  <table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+      <tr>
+        <th>Sr.</th>
+        <th>Date</th>
+        <th>Labour</th>
+        <th>Month</th>
+        <th>Mode</th>
+        <th>Bank / UPI Used</th>
+        <th>UTR / Ref No</th>
+        <th>Amount (&#8377;)</th>
+        <th>Status</th>
+        <th>Note</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="transferTableBody">
+      <tr><td colspan="11" align="center">No transfers recorded yet.</td></tr>
+    </tbody>
+  </table>
+
+  <script src="../js/storage.js?v=6"></script>
+  <script src="../js/seed_labours.js?v=6"></script>
+  <script src="../js/admin.js?v=6"></script>
+
+</body>
+</html>

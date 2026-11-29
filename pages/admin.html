@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#1e293b"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <title>Admin Portal - Construction Payroll</title>
+  <link rel="manifest" href="../manifest.json"/>
+  <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
+  <link rel="stylesheet" href="../css/basic.css"/>
+</head>
+<body>
+
+  <h1>&#128274; Admin Portal - Labour, Bank &amp; Payroll Management</h1>
+  <a href="../index.html">&#8592; Back to Home</a>
+  <hr/>
+
+  <!-- ============ LOGIN ============ -->
+  <div id="loginSection">
+    <h2>Admin Login</h2>
+    <table>
+      <tr><td><label for="adminUser">Username:</label></td><td><input type="text" id="adminUser" placeholder="Enter username" onkeydown="if(event.key==='Enter') adminLogin();"/></td></tr>
+      <tr><td><label for="adminPass">Password:</label></td><td><input type="password" id="adminPass" placeholder="Enter password" onkeydown="if(event.key==='Enter') adminLogin();"/></td></tr>
+      <tr>
+        <td colspan="2">
+          <button type="button" onclick="adminLogin()">Login</button>
+          &nbsp;
+          <button type="button" onclick="document.getElementById('adminUser').value='admin'; document.getElementById('adminPass').value='admin123'; adminLogin();">Quick Fill &amp; Login</button>
+        </td>
+      </tr>
+    </table>
+    <p id="loginError" style="color:red; font-weight:bold;"></p>
+    <p><small>Default credentials &mdash; Username: <b>admin</b> &nbsp; Password: <b>admin123</b></small></p>
+  </div>
+
+  <!-- ============ DASHBOARD ============ -->
+  <div id="adminDashboard" style="display:none;">
+
+    <h2>Welcome, Admin &nbsp; <button onclick="adminLogout()">Logout</button> &nbsp; <button onclick="loadPresetLabours()">&#128229; Load All 52 Labours</button> &nbsp; <button onclick="resetAllSystemData()">&#9888; Reset All Data</button></h2>
+    <p><b>Database Status:</b> <span id="dbStatus">Checking...</span></p>
+    <hr/>
+
+    <!-- Admin Navigation -->
+    <p>
+      <a href="admin.html"><button><b>&#128202; Dashboard</b></button></a>
+      <a href="admin-add-labour.html"><button>&#10133; Add New Labour</button></a>
+      <a href="admin-labours.html"><button>&#128101; All Registered Labours</button></a>
+      <a href="admin-transfers.html"><button>&#127974; Bank &amp; UPI Transfers</button></a>
+      <a href="admin-transfer-history.html"><button>&#128220; Transfer History</button></a>
+      <a href="admin-wage-summary.html"><button>&#128184; Monthly Wage Summary</button></a>
+      <a href="admin-advances.html"><button>&#128178; Add / View Advances</button></a>
+    </p>
+    <hr/>
+
+    <!-- Overview -->
+    <h3>&#128202; Overview</h3>
+    <table border="1" cellpadding="10" cellspacing="3">
+      <tr>
+        <td><b>Total Active Labours:</b> <span id="totalLabours">0</span></td>
+        <td><b>Total Mistry:</b> <span id="totalMistry">0</span></td>
+        <td><b>Total Helpers:</b> <span id="totalHelpers">0</span></td>
+        <td><b>Total Bank/UPI Transfers:</b> &#8377;<span id="totalTransferred">0</span></td>
+      </tr>
+    </table>
+
+    <hr/>
+
+    <h3>Select an Admin Section</h3>
+    <table border="1" cellpadding="12" cellspacing="0">
+      <tr>
+        <td><b>&#10133; Add New Labour</b><br/><small>Profile, 12-hr Wage, Bank &amp; UPI Details</small><br/><br/><a href="admin-add-labour.html"><button>Open Page</button></a></td>
+        <td><b>&#128101; All Registered Labours</b><br/><small>Search, Filter, Edit, Activate/Deactivate, Delete</small><br/><br/><a href="admin-labours.html"><button>Open Page</button></a></td>
+        <td><b>&#127974; Bank &amp; UPI Transfers</b><br/><small>Salary &amp; Wage Payouts with UTR</small><br/><br/><a href="admin-transfers.html"><button>Open Page</button></a></td>
+      </tr>
+      <tr>
+        <td><b>&#128220; Transfer History</b><br/><small>Filterable log of all Bank, UPI &amp; Cash payouts</small><br/><br/><a href="admin-transfer-history.html"><button>Open Page</button></a></td>
+        <td><b>&#128184; Monthly Wage Summary</b><br/><small>Monthly earned, advances &amp; net payable</small><br/><br/><a href="admin-wage-summary.html"><button>Open Page</button></a></td>
+        <td><b>&#128178; Add / View Advances</b><br/><small>Record &amp; inspect labour advances (kharcha)</small><br/><br/><a href="admin-advances.html"><button>Open Page</button></a></td>
+      </tr>
+    </table>
+
+    <hr/>
+    <p><small>&#9888; Syncs with MongoDB Atlas Cloud when online, with automatic localStorage fallback.</small></p>
+
+  </div><!-- end adminDashboard -->
+
+  <!-- Scripts -->
+  <script src="../js/storage.js?v=6"></script>
+  <script src="../js/seed_labours.js?v=6"></script>
+  <script src="../js/admin.js?v=6"></script>
+
+</body>
+</html>

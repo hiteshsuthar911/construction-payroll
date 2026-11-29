@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#1e293b"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <title>Bank &amp; UPI Transfers - Admin Portal</title>
+  <link rel="manifest" href="../manifest.json"/>
+  <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
+  <link rel="stylesheet" href="../css/basic.css"/>
+</head>
+<body>
+
+  <h1>&#127974; Bank &amp; UPI Transfers (Salary &amp; Wage Payouts)</h1>
+  <p><b>Database Status:</b> <span id="dbStatus">Checking...</span></p>
+  <p>
+    <a href="admin.html"><button>&#128202; Dashboard</button></a>
+    <a href="admin-add-labour.html"><button>&#10133; Add New Labour</button></a>
+    <a href="admin-labours.html"><button>&#128101; All Registered Labours</button></a>
+    <a href="admin-transfers.html"><button><b>&#127974; Bank &amp; UPI Transfers</b></button></a>
+    <a href="admin-transfer-history.html"><button>&#128220; Transfer History</button></a>
+    <a href="admin-wage-summary.html"><button>&#128184; Monthly Wage Summary</button></a>
+    <a href="admin-advances.html"><button>&#128178; Add / View Advances</button></a>
+    <button onclick="adminLogout()">Logout</button>
+  </p>
+  <hr/>
+
+  <table border="1" cellpadding="8" cellspacing="0">
+    <tr>
+      <td><label>Select Labour: *</label></td>
+      <td>
+        <select id="transferLabour" onchange="showSelectedLabourBankInfo()">
+          <option value="">-- Select Labour --</option>
+        </select>
+      </td>
+      <td><label>For Month:</label></td>
+      <td><input type="month" id="transferMonth"/></td>
+    </tr>
+    <tr>
+      <td><label>Saved Bank / UPI Info:</label></td>
+      <td colspan="3" id="transferBankPreview"><i>Select a labour to view their Bank A/C &amp; UPI ID.</i></td>
+    </tr>
+    <tr>
+      <td><label>Payment Mode: *</label></td>
+      <td>
+        <select id="transferMode">
+          <option value="Bank Transfer">Bank Transfer (IMPS/NEFT/RTGS)</option>
+          <option value="UPI">UPI (GPay/PhonePe/Paytm)</option>
+          <option value="Cash">Cash</option>
+        </select>
+      </td>
+      <td><label>Amount (&#8377;): *</label></td>
+      <td><input type="number" id="transferAmount" placeholder="e.g. 5000" min="1"/></td>
+    </tr>
+    <tr>
+      <td><label>Transfer Date: *</label></td>
+      <td><input type="date" id="transferDate"/></td>
+      <td><label>UTR / Transaction Ref No:</label></td>
+      <td><input type="text" id="transferUtr" placeholder="e.g. UTR123456789 / UPI Ref"/></td>
+    </tr>
+    <tr>
+      <td><label>Transfer Status:</label></td>
+      <td>
+        <select id="transferStatus">
+          <option value="Completed">Completed</option>
+          <option value="Pending">Pending</option>
+          <option value="Failed">Failed</option>
+        </select>
+      </td>
+      <td><label>Note / Remarks:</label></td>
+      <td><input type="text" id="transferNote" placeholder="e.g. Monthly salary payout"/></td>
+    </tr>
+    <tr>
+      <td colspan="4">
+        <button onclick="recordTransfer()">&#10003; Record Bank / UPI Transfer</button>
+        &nbsp;
+        <a href="admin-transfer-history.html"><button type="button">View Transfer History &rarr;</button></a>
+      </td>
+    </tr>
+  </table>
+  <p id="transferMsg"></p>
+
+  <script src="../js/storage.js?v=6"></script>
+  <script src="../js/seed_labours.js?v=6"></script>
+  <script src="../js/admin.js?v=6"></script>
+
+</body>
+</html>

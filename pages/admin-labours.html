@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#1e293b"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <title>All Registered Labours - Admin Portal</title>
+  <link rel="manifest" href="../manifest.json"/>
+  <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
+  <link rel="stylesheet" href="../css/basic.css"/>
+</head>
+<body>
+
+  <h1>&#128101; All Registered Labours</h1>
+  <p><b>Database Status:</b> <span id="dbStatus">Checking...</span></p>
+  <p>
+    <a href="admin.html"><button>&#128202; Dashboard</button></a>
+    <a href="admin-add-labour.html"><button>&#10133; Add New Labour</button></a>
+    <a href="admin-labours.html"><button><b>&#128101; All Registered Labours</b></button></a>
+    <a href="admin-transfers.html"><button>&#127974; Bank &amp; UPI Transfers</button></a>
+    <a href="admin-transfer-history.html"><button>&#128220; Transfer History</button></a>
+    <a href="admin-wage-summary.html"><button>&#128184; Monthly Wage Summary</button></a>
+    <a href="admin-advances.html"><button>&#128178; Add / View Advances</button></a>
+    <button onclick="adminLogout()">Logout</button>
+  </p>
+  <hr/>
+
+  <table>
+    <tr>
+      <td><label><b>Filter by Type:</b></label></td>
+      <td>
+        <select id="filterType" onchange="renderLabourList()">
+          <option value="All">All</option>
+          <option value="Mistry">Mistry</option>
+          <option value="Helper">Helper</option>
+        </select>
+      </td>
+      <td><label><b>Search by Name:</b></label></td>
+      <td><input type="text" id="searchName" placeholder="Type name..." oninput="renderLabourList()"/></td>
+    </tr>
+  </table>
+
+  <table border="1" cellpadding="8" cellspacing="0">
+    <thead>
+      <tr>
+        <th>Sr.</th>
+        <th>Name</th>
+        <th>Type</th>
+        <th>12-Hr Wage (&#8377;)</th>
+        <th>Mobile</th>
+        <th>Pref. Mode</th>
+        <th>UPI ID / App</th>
+        <th>Bank Details (Bank / A/C / IFSC)</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="labourTableBody">
+      <tr><td colspan="10" align="center">Loading...</td></tr>
+    </tbody>
+  </table>
+
+  <!-- Edit Section -->
+  <div id="editSection" style="display:none;">
+    <hr/>
+    <h3>&#9998; Edit Labour (Profile, Bank &amp; UPI)</h3>
+    <input type="hidden" id="editId"/>
+    <table border="1" cellpadding="8" cellspacing="0">
+      <tr>
+        <td><label>Full Name: *</label></td><td><input type="text" id="editName"/></td>
+        <td><label>Labour Type: *</label></td>
+        <td>
+          <select id="editType">
+            <option value="Mistry">Mistry (Mason)</option>
+            <option value="Helper">Helper</option>
+          </select>
+        </td>
+      </tr>
+      <tr>
+        <td><label>12-Hr Daily Wage (&#8377;): *</label></td><td><input type="number" id="editWage" min="0"/></td>
+        <td><label>Mobile Number:</label></td><td><input type="text" id="editMobile" maxlength="10"/></td>
+      </tr>
+      <tr>
+        <td><label>Address:</label></td><td><input type="text" id="editAddress"/></td>
+        <td><label>Joining Date:</label></td><td><input type="date" id="editJoining"/></td>
+      </tr>
+      <tr>
+        <td><label>Aadhar / ID No:</label></td><td><input type="text" id="editAadhar"/></td>
+        <td><label>Status:</label></td>
+        <td>
+          <select id="editStatus">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </td>
+      </tr>
+      <tr>
+        <td><label>Preferred Mode:</label></td>
+        <td>
+          <select id="editPaymentMode">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+          </select>
+        </td>
+        <td><label>UPI ID:</label></td>
+        <td><input type="text" id="editUpiId" placeholder="e.g. name@okaxis"/></td>
+      </tr>
+      <tr>
+        <td><label>UPI App:</label></td>
+        <td>
+          <select id="editUpiApp">
+            <option value="">-- Select App --</option>
+            <option value="Google Pay">Google Pay</option>
+            <option value="PhonePe">PhonePe</option>
+            <option value="Paytm">Paytm</option>
+            <option value="BHIM">BHIM</option>
+            <option value="Other">Other</option>
+          </select>
+        </td>
+        <td><label>Account Holder:</label></td>
+        <td><input type="text" id="editBankHolder"/></td>
+      </tr>
+      <tr>
+        <td><label>Bank Name:</label></td><td><input type="text" id="editBankName"/></td>
+        <td><label>Account Number:</label></td><td><input type="text" id="editBankAccount"/></td>
+      </tr>
+      <tr>
+        <td><label>IFSC Code:</label></td><td><input type="text" id="editBankIfsc"/></td>
+        <td><label>Branch Name:</label></td><td><input type="text" id="editBankBranch"/></td>
+      </tr>
+      <tr>
+        <td colspan="4">
+          <button onclick="saveEdit()">&#10003; Update Labour</button>
+          &nbsp;
+          <button onclick="cancelEdit()">&#10005; Cancel</button>
+        </td>
+      </tr>
+    </table>
+    <p id="editMsg"></p>
+  </div>
+
+  <script src="../js/storage.js?v=6"></script>
+  <script src="../js/seed_labours.js?v=6"></script>
+  <script src="../js/admin.js?v=6"></script>
+
+</body>
+</html>

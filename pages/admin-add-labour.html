@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#1e293b"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <title>Add New Labour - Admin Portal</title>
+  <link rel="manifest" href="../manifest.json"/>
+  <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
+  <link rel="stylesheet" href="../css/basic.css"/>
+</head>
+<body>
+
+  <h1>&#10133; Add New Labour (Profile, Bank &amp; UPI Details)</h1>
+  <p><b>Database Status:</b> <span id="dbStatus">Checking...</span></p>
+  <p>
+    <a href="admin.html"><button>&#128202; Dashboard</button></a>
+    <a href="admin-add-labour.html"><button><b>&#10133; Add New Labour</b></button></a>
+    <a href="admin-labours.html"><button>&#128101; All Registered Labours</button></a>
+    <a href="admin-transfers.html"><button>&#127974; Bank &amp; UPI Transfers</button></a>
+    <a href="admin-transfer-history.html"><button>&#128220; Transfer History</button></a>
+    <a href="admin-wage-summary.html"><button>&#128184; Monthly Wage Summary</button></a>
+    <a href="admin-advances.html"><button>&#128178; Add / View Advances</button></a>
+    <button onclick="adminLogout()">Logout</button>
+  </p>
+  <hr/>
+
+  <table border="1" cellpadding="8" cellspacing="0">
+    <tr><th colspan="4" align="left">1. Basic Profile</th></tr>
+    <tr>
+      <td><label>Full Name: *</label></td>
+      <td><input type="text" id="labourName" placeholder="e.g. Ramesh Kumar"/></td>
+      <td><label>Labour Type: *</label></td>
+      <td>
+        <select id="labourType">
+          <option value="">-- Select Type --</option>
+          <option value="Mistry">Mistry (Mason)</option>
+          <option value="Helper">Helper</option>
+        </select>
+      </td>
+    </tr>
+    <tr>
+      <td><label>12-Hr Daily Wage (&#8377;): *</label></td>
+      <td><input type="number" id="dailyWage" placeholder="e.g. 1200" min="0"/></td>
+      <td><label>Mobile Number:</label></td>
+      <td><input type="text" id="mobileNo" placeholder="e.g. 9876543210" maxlength="10"/></td>
+    </tr>
+    <tr>
+      <td><label>Address:</label></td>
+      <td><input type="text" id="labourAddress" placeholder="Village / Area"/></td>
+      <td><label>Joining Date:</label></td>
+      <td><input type="date" id="joiningDate"/></td>
+    </tr>
+    <tr>
+      <td><label>Aadhar / ID No:</label></td>
+      <td><input type="text" id="aadharNo" placeholder="Aadhar or ID number"/></td>
+      <td><label>Preferred Payment Mode:</label></td>
+      <td>
+        <select id="paymentMode">
+          <option value="Cash">Cash</option>
+          <option value="UPI">UPI</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+        </select>
+      </td>
+    </tr>
+
+    <tr><th colspan="4" align="left">2. UPI Details</th></tr>
+    <tr>
+      <td><label>UPI ID:</label></td>
+      <td><input type="text" id="upiId" placeholder="e.g. ramesh@okaxis"/></td>
+      <td><label>UPI App:</label></td>
+      <td>
+        <select id="upiApp">
+          <option value="">-- Select App --</option>
+          <option value="Google Pay">Google Pay</option>
+          <option value="PhonePe">PhonePe</option>
+          <option value="Paytm">Paytm</option>
+          <option value="BHIM">BHIM</option>
+          <option value="Other">Other</option>
+        </select>
+      </td>
+    </tr>
+
+    <tr><th colspan="4" align="left">3. Bank Account Details</th></tr>
+    <tr>
+      <td><label>Account Holder Name:</label></td>
+      <td><input type="text" id="bankHolderName" placeholder="Name as per bank passbook"/></td>
+      <td><label>Bank Name:</label></td>
+      <td><input type="text" id="bankName" placeholder="e.g. SBI, BOB, HDFC"/></td>
+    </tr>
+    <tr>
+      <td><label>Account Number:</label></td>
+      <td><input type="text" id="bankAccountNo" placeholder="Bank account number"/></td>
+      <td><label>IFSC Code:</label></td>
+      <td><input type="text" id="bankIfsc" placeholder="e.g. SBIN0001234"/></td>
+    </tr>
+    <tr>
+      <td><label>Branch Name:</label></td>
+      <td colspan="3"><input type="text" id="bankBranch" placeholder="Branch city / area"/></td>
+    </tr>
+    <tr>
+      <td colspan="4">
+        <button onclick="addLabour()">&#10003; Save Labour</button>
+        &nbsp;
+        <button onclick="clearAddForm()">&#10005; Clear</button>
+      </td>
+    </tr>
+  </table>
+  <p id="formMsg"></p>
+
+  <script src="../js/storage.js?v=6"></script>
+  <script src="../js/seed_labours.js?v=6"></script>
+  <script src="../js/admin.js?v=6"></script>
+
+</body>
+</html>

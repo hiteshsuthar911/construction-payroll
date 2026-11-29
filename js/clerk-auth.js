@@ -45,7 +45,13 @@
     fetch("/api/clerk-config")
       .then(function (r) { return r.json(); })
       .then(function (cfg) {
-        if (!cfg || !cfg.publishableKey) return;
+        if (!cfg || !cfg.publishableKey) {
+          var bar = document.getElementById("clerkAuthBar");
+          if (bar) {
+            bar.innerHTML = "<small style='color:#b91c1c;'>Clerk keys missing on server. Add CLERK_PUBLISHABLE_KEY &amp; CLERK_SECRET_KEY in Environment Variables.</small>";
+          }
+          return;
+        }
 
         var script = document.createElement("script");
         script.async = true;

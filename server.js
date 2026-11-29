@@ -11,7 +11,11 @@ const Transfer   = require("./models/Transfer");
 
 const app  = express();
 const { clerkMiddleware } = require("@clerk/express");
-app.use(clerkMiddleware());
+if (process.env.CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY) {
+  app.use(clerkMiddleware());
+} else {
+  console.warn("⚠️  CLERK_PUBLISHABLE_KEY / CLERK_SECRET_KEY not set. Clerk middleware disabled.");
+}
 const PORT = process.env.PORT || 3000;
 const MONGODB_URI = (process.env.MONGODB_URI || "").trim();
 

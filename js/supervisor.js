@@ -48,7 +48,7 @@ function supLogin() {
 
 function supLogout() {
   sessionStorage.removeItem("supLoggedIn");
-  document.getElementById("loginSection").style.display = "block";
+  document.getElementById("loginSection").style.display = "flex";
   document.getElementById("supDashboard").style.display = "none";
   document.getElementById("supUser").value = "";
   document.getElementById("supPass").value = "";

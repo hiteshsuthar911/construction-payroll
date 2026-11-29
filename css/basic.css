@@ -267,6 +267,7 @@ legend {
 .login-form {
   width: 100%;
   max-width: 380px;
+  margin: 0 auto;
   padding: 2em;
   position: relative;
   background: rgba(0, 0, 0, 0.22);
@@ -340,6 +341,7 @@ legend {
 }
 
 .lf--forgot {
+  display: block;
   margin-top: 1em;
   color: #00d6b7;
   font-size: 0.85em;

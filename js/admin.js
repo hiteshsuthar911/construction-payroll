@@ -79,7 +79,7 @@ function adminLogout() {
   var loginSec = document.getElementById("loginSection");
   var dashSec  = document.getElementById("adminDashboard");
   if (loginSec && dashSec) {
-    loginSec.style.display = "block";
+    loginSec.style.display = "flex";
     dashSec.style.display  = "none";
     setElVal("adminUser", "");
     setElVal("adminPass", "");

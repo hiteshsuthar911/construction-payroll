@@ -100,14 +100,14 @@ function resetAllSystemData() {
   if (ws) ws.style.display = "none";
   var al = document.getElementById("advanceList");
   if (al) al.innerHTML = "";
-  alert("All data has been reset!");
+  showNotification("All data has been reset!", "success");
 }
 
 function loadPresetLabours() {
   if (!confirm("Load all 52 Mistry & Helper labours from your list?")) return;
   var count = importAllPresetLabours();
   refreshAllAdminViews();
-  alert("Loaded " + count + " labours successfully!");
+  showNotification("Loaded " + count + " labours successfully!", "success");
 }
 
 window.addEventListener("DOMContentLoaded", function () {
@@ -357,6 +357,7 @@ function toggleStatus(id) {
   saveLabours(labours);
   apiUpdateLabour(labours[idx]);
   refreshAllAdminViews();
+  showNotification(labours[idx].name + " marked " + labours[idx].status, "info");
 }
 
 function deleteLabour(id) {
@@ -364,6 +365,7 @@ function deleteLabour(id) {
   saveLabours(getAllLabours().filter(function (x) { return x.id !== id; }));
   apiDeleteLabour(id);
   refreshAllAdminViews();
+  showNotification("Labour deleted", "success");
 }
 
 // ─── POPULATE DROPDOWNS ───────────────────────────────────────────────────────
@@ -504,6 +506,7 @@ function deleteTransfer(id) {
   apiDeleteTransfer(id);
   renderTransfers();
   refreshOverview();
+  showNotification("Transfer record deleted", "success");
 }
 
 // ─── WAGE SUMMARY (ADMIN VIEW) ────────────────────────────────────────────────
@@ -599,7 +602,9 @@ function viewAdvances() {
 
 // ─── UTILITY ──────────────────────────────────────────────────────────────────
 function showMsg(el, text, color) {
-  if (!el) return;
-  el.innerText   = text;
-  el.style.color = color;
+  if (el) {
+    el.innerText   = text;
+    el.style.color = color;
+  }
+  showNotification(text, color);
 }

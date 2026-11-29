@@ -10,6 +10,41 @@ var API_BASE = (window.location.protocol === "http:" || window.location.protocol
 
 var BACKEND_STATUS = { serverReachable: false, dbConnected: false, label: "Offline / LocalStorage Mode" };
 
+// ─── TOP-RIGHT NOTIFICATION BAR ───────────────────────────────────────────────
+
+function showNotification(message, type) {
+  if (typeof document === "undefined" || !document.body) return;
+  var container = document.getElementById("toastContainer");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "toastContainer";
+    document.body.appendChild(container);
+  }
+
+  var toast = document.createElement("div");
+  var kind = (type === "error" || type === "red") ? "toast-error" : ((type === "success" || type === "green") ? "toast-success" : "toast-info");
+  toast.className = "toast-item " + kind;
+
+  var textSpan = document.createElement("span");
+  textSpan.innerText = message;
+
+  var closeBtn = document.createElement("button");
+  closeBtn.className = "toast-close";
+  closeBtn.type = "button";
+  closeBtn.innerHTML = "&times;";
+  closeBtn.onclick = function () {
+    if (toast.parentNode) toast.parentNode.removeChild(toast);
+  };
+
+  toast.appendChild(textSpan);
+  toast.appendChild(closeBtn);
+  container.appendChild(toast);
+
+  setTimeout(function () {
+    if (toast.parentNode) toast.parentNode.removeChild(toast);
+  }, 3500);
+}
+
 // ─── BACKEND SYNC ─────────────────────────────────────────────────────────────
 
 function syncFromBackend(onDone) {
@@ -54,8 +89,13 @@ function apiRequest(method, path, body) {
     method: method,
     headers: { "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined
+  }).then(function (r) {
+    if (!r.ok) {
+      showNotification("Cloud sync failed (" + r.status + ")", "error");
+    }
   }).catch(function (err) {
     console.warn("Backend sync error:", err);
+    showNotification("Cloud sync offline — saved locally", "info");
   });
 }
 

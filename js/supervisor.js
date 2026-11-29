@@ -274,7 +274,7 @@ function getSelectedHajzriIds() {
 function bulkSetShift(shift) {
   var ids = getSelectedHajzriIds();
   if (ids.length === 0) {
-    alert("Please select at least one labour using the checkboxes.");
+    showNotification("Please select at least one labour using checkboxes.", "error");
     return;
   }
   ids.forEach(function (id) {
@@ -284,6 +284,7 @@ function bulkSetShift(shift) {
       onHajzriFieldChange(id);
     }
   });
+  showNotification("Updated " + ids.length + " labours to " + shift, "info");
 }
 
 function markAllShift(shift) {
@@ -294,6 +295,7 @@ function markAllShift(shift) {
       onHajzriFieldChange(l.id);
     }
   });
+  showNotification("Marked all labours as " + shift, "info");
 }
 
 function bulkSetOtPrompt() {
@@ -360,6 +362,7 @@ function saveHajzri() {
   apiSaveAttendanceDay(date, attendance[date]);
   msg.innerText = "SUCCESS: Hajzri saved for " + formatDateDisplay(date) + "!";
   msg.style.color = "green";
+  showNotification("Hajzri saved for " + formatDateDisplay(date), "success");
   recalculateHajzriSummaryStats();
 }
 

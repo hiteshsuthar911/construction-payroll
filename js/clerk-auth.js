@@ -16,8 +16,12 @@
     var hasAdminDash = !!document.getElementById("adminDashboard");
     var hasSupDash = !!document.getElementById("supDashboard");
     var isAdminSubpage = !hasAdminDash && !hasSupDash && typeof initAdminPageData === "function";
+    var signInContainer = document.getElementById("clerkSignInContainer");
 
     if (isSignedIn) {
+      if (signInContainer && typeof window.Clerk.unmountSignIn === "function") {
+        try { window.Clerk.unmountSignIn(signInContainer); } catch (e) {}
+      }
       if (hasAdminDash && typeof showAdminDashboard === "function") {
         showAdminDashboard();
       }
@@ -34,6 +38,10 @@
       }
       if (hasSupDash && typeof hideSupDashboard === "function") {
         hideSupDashboard();
+      }
+      if (signInContainer && typeof window.Clerk.mountSignIn === "function") {
+        signInContainer.innerHTML = "";
+        window.Clerk.mountSignIn(signInContainer);
       }
       if (isAdminSubpage) {
         window.location.href = "admin.html";

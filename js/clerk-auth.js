@@ -9,6 +9,59 @@
   var adminSubpageInitialized = false;
   var signInMounted = false;
   var userButtonMounted = false;
+  var lastVerifiedKey = "";
+
+  function showAccessDenied(portal, identifier, reason) {
+    var signInContainer = document.getElementById("clerkSignInContainer");
+    if (signInContainer) {
+      if (signInMounted && typeof window.Clerk.unmountSignIn === "function") {
+        try { window.Clerk.unmountSignIn(signInContainer); } catch (e) {}
+        signInMounted = false;
+      }
+      var safeId = String(identifier || "your account").replace(/[<>&]/g, "");
+      var safeReason = String(reason || "Not authorized.").replace(/[<>&]/g, "");
+      signInContainer.innerHTML =
+        "<div style='max-width:420px; margin:20px auto; padding:24px; border:1px solid #fecaca; background:#fef2f2; border-radius:8px; text-align:center;'>" +
+          "<h3 style='color:#991b1b; margin:0 0 8px 0;'>Access Denied</h3>" +
+          "<p style='color:#7f1d1d; font-size:14px; margin:0 0 12px 0;'>Signed in as <b>" + safeId + "</b>.<br/>" + safeReason + "</p>" +
+          "<button type='button' onclick='clerkSignOut()' style='padding:10px 18px; background:#dc2626; color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:600;'>Sign Out &amp; Switch Account</button>" +
+        "</div>";
+    } else {
+      alert("Access Denied: " + (reason || "Not authorized for " + portal + " portal."));
+      window.location.href = portal === "supervisor" ? "supervisor.html" : "admin.html";
+    }
+  }
+
+  function verifyPortalAccess(portal, onAllowed) {
+    var userId = window.Clerk && window.Clerk.user ? window.Clerk.user.id : "";
+    var cacheKey = portal + ":" + userId;
+    if (lastVerifiedKey === cacheKey) {
+      onAllowed();
+      return;
+    }
+
+    var tokenPromise = window.Clerk.session && typeof window.Clerk.session.getToken === "function"
+      ? window.Clerk.session.getToken()
+      : Promise.resolve("");
+
+    tokenPromise.then(function (token) {
+      var headers = token ? { Authorization: "Bearer " + token } : {};
+      return fetch("/api/auth/verify?portal=" + encodeURIComponent(portal), { headers: headers });
+    }).then(function (r) {
+      return r.json();
+    }).then(function (res) {
+      if (res && res.allowed) {
+        lastVerifiedKey = cacheKey;
+        onAllowed();
+      } else {
+        lastVerifiedKey = "";
+        showAccessDenied(portal, res && res.identifier, res && res.reason);
+      }
+    }).catch(function () {
+      lastVerifiedKey = "";
+      showAccessDenied(portal, "", "Could not verify portal access.");
+    });
+  }
 
   function applyAuthState() {
     if (!window.Clerk) return;
@@ -21,21 +74,34 @@
     var signInContainer = document.getElementById("clerkSignInContainer");
 
     if (isSignedIn) {
-      if (signInContainer && signInMounted && typeof window.Clerk.unmountSignIn === "function") {
-        try { window.Clerk.unmountSignIn(signInContainer); } catch (e) {}
-        signInMounted = false;
-      }
       if (hasAdminDash && typeof showAdminDashboard === "function") {
-        showAdminDashboard();
+        verifyPortalAccess("admin", function () {
+          if (signInContainer && signInMounted && typeof window.Clerk.unmountSignIn === "function") {
+            try { window.Clerk.unmountSignIn(signInContainer); } catch (e) {}
+            signInMounted = false;
+          }
+          showAdminDashboard();
+        });
       }
       if (hasSupDash && typeof showSupDashboard === "function") {
-        showSupDashboard();
+        verifyPortalAccess("supervisor", function () {
+          if (signInContainer && signInMounted && typeof window.Clerk.unmountSignIn === "function") {
+            try { window.Clerk.unmountSignIn(signInContainer); } catch (e) {}
+            signInMounted = false;
+          }
+          showSupDashboard();
+        });
       }
       if (isAdminSubpage && !adminSubpageInitialized) {
-        adminSubpageInitialized = true;
-        initAdminPageData();
+        verifyPortalAccess("admin", function () {
+          if (!adminSubpageInitialized) {
+            adminSubpageInitialized = true;
+            initAdminPageData();
+          }
+        });
       }
     } else {
+      lastVerifiedKey = "";
       if (hasAdminDash && typeof hideAdminDashboard === "function") {
         hideAdminDashboard();
       }

@@ -764,19 +764,25 @@ function addAdvance() {
 }
 
 function viewAdvances() {
-  var viewEl = document.getElementById("viewAdvanceLabour");
-  var div    = document.getElementById("advanceList");
+  var viewEl  = document.getElementById("viewAdvanceLabour");
+  var monthEl = document.getElementById("viewAdvanceMonth");
+  var div     = document.getElementById("advanceList");
   if (!viewEl || !div) return;
 
   var labourId = viewEl.value;
+  var month    = monthEl ? monthEl.value : "";
   if (!labourId) { div.innerHTML = ""; return; }
 
-  var advances = getAdvances().filter(function (a) { return a.labourId === labourId; });
+  var advances = getAdvances().filter(function (a) {
+    if (a.labourId !== labourId) return false;
+    if (month && String(a.date || "").indexOf(month) !== 0) return false;
+    return true;
+  });
   if (advances.length === 0) { div.innerHTML = "<p>No advances recorded for this labour.</p>"; return; }
 
   var total = 0;
   var rows = advances.map(function (a, i) {
-    total += a.amount;
+    total += Number(a.amount) || 0;
     return '<tr><td>' + (i+1) + '</td><td>' + a.date + '</td><td>' + (a.paymentMode || "Cash") + '</td><td>' + (a.utrNumber || "-") + '</td><td>&#8377;' + a.amount + '</td><td>' + (a.note || "-") + '</td></tr>';
   }).join("");
 
@@ -785,6 +791,129 @@ function viewAdvances() {
     '<tbody>' + rows + '</tbody>' +
     '<tfoot><tr><td colspan="4"><b>Total</b></td><td><b>&#8377;' + total + '</b></td><td></td></tr></tfoot>' +
     '</table>';
+}
+
+function printLabourAdvances(mode) {
+  var viewEl  = document.getElementById("viewAdvanceLabour");
+  var monthEl = document.getElementById("viewAdvanceMonth");
+  var month   = monthEl ? monthEl.value : "";
+  var allAdv  = getAdvances();
+  var labours = getAllLabours();
+
+  function esc(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  var sectionsHtml = "";
+  var grandTotal = 0;
+
+  if (mode === "single") {
+    var labourId = viewEl ? viewEl.value : "";
+    if (!labourId) {
+      showNotification("Please select a labour first to print their advance slip.", "error");
+      return;
+    }
+    var l = getLabourById(labourId);
+    if (!l) {
+      showNotification("Labour not found.", "error");
+      return;
+    }
+    var list = allAdv.filter(function (a) {
+      if (a.labourId !== labourId) return false;
+      if (month && String(a.date || "").indexOf(month) !== 0) return false;
+      return true;
+    }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+
+    if (list.length === 0) {
+      showNotification("No advances found for " + l.name + (month ? " in " + month : "") + ".", "info");
+      return;
+    }
+
+    var total = 0;
+    var rows = list.map(function (a, i) {
+      var amt = Number(a.amount) || 0;
+      total += amt;
+      return '<tr>' +
+        '<td align="center">' + (i + 1) + '</td>' +
+        '<td>' + esc(a.date) + '</td>' +
+        '<td>' + esc(a.paymentMode || "Cash") + '</td>' +
+        '<td>' + esc(a.utrNumber || "-") + '</td>' +
+        '<td align="right">&#8377;' + amt + '</td>' +
+        '<td>' + esc(a.note || "-") + '</td>' +
+      '</tr>';
+    }).join("");
+
+    sectionsHtml =
+      '<div class="slip-header">' +
+        '<h2>ADVANCE (KHARCHA) STATEMENT</h2>' +
+        '<p><b>Labour Name:</b> ' + esc(l.name) + ' (' + esc(l.type) + ') &nbsp;|&nbsp; <b>ID:</b> ' + esc(l.id) + ' &nbsp;|&nbsp; <b>Mobile:</b> ' + esc(l.mobile || "-") + '</p>' +
+        '<p><b>Period:</b> ' + (month ? esc(month) : "All Dates") + ' &nbsp;|&nbsp; <b>Printed On:</b> ' + todayString() + '</p>' +
+      '</div>' +
+      '<table>' +
+        '<thead><tr><th>Sr.</th><th>Date</th><th>Mode</th><th>UTR / Ref</th><th>Amount (&#8377;)</th><th>Note</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody>' +
+        '<tfoot><tr><td colspan="4" align="right"><b>Total Advance</b></td><td align="right"><b>&#8377;' + total + '</b></td><td></td></tr></tfoot>' +
+      '</table>';
+  } else {
+    var filtered = allAdv.filter(function (a) {
+      if (month && String(a.date || "").indexOf(month) !== 0) return false;
+      return true;
+    }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+
+    if (filtered.length === 0) {
+      showNotification("No advances found" + (month ? " for " + month : "") + ".", "info");
+      return;
+    }
+
+    var rowsAll = filtered.map(function (a, i) {
+      var l = labours.find(function (x) { return x.id === a.labourId; });
+      var amt = Number(a.amount) || 0;
+      grandTotal += amt;
+      return '<tr>' +
+        '<td align="center">' + (i + 1) + '</td>' +
+        '<td>' + esc(a.date) + '</td>' +
+        '<td><b>' + esc(l ? l.name : a.labourId) + '</b></td>' +
+        '<td>' + esc(l ? l.type : "-") + '</td>' +
+        '<td>' + esc(a.paymentMode || "Cash") + '</td>' +
+        '<td>' + esc(a.utrNumber || "-") + '</td>' +
+        '<td align="right">&#8377;' + amt + '</td>' +
+        '<td>' + esc(a.note || "-") + '</td>' +
+      '</tr>';
+    }).join("");
+
+    sectionsHtml =
+      '<div class="slip-header">' +
+        '<h2>ALL LABOURS - ADVANCE (KHARCHA) REGISTER</h2>' +
+        '<p><b>Period:</b> ' + (month ? esc(month) : "All Dates") + ' &nbsp;|&nbsp; <b>Total Entries:</b> ' + filtered.length + ' &nbsp;|&nbsp; <b>Printed On:</b> ' + todayString() + '</p>' +
+      '</div>' +
+      '<table>' +
+        '<thead><tr><th>Sr.</th><th>Date</th><th>Labour Name</th><th>Type</th><th>Mode</th><th>UTR / Ref</th><th>Amount (&#8377;)</th><th>Note</th></tr></thead>' +
+        '<tbody>' + rowsAll + '</tbody>' +
+        '<tfoot><tr><td colspan="6" align="right"><b>Grand Total</b></td><td align="right"><b>&#8377;' + grandTotal + '</b></td><td></td></tr></tfoot>' +
+      '</table>';
+  }
+
+  var printWin = window.open("", "_blank");
+  if (!printWin) { alert("Popup blocked! Please allow popups to print."); return; }
+
+  printWin.document.write('<!DOCTYPE html><html><head><title>Labour Advance Print</title>');
+  printWin.document.write('<style>' +
+    '@page{size:A4 portrait;margin:12mm;}' +
+    'body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111;margin:0;}' +
+    '.slip-header{border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:14px;}' +
+    '.slip-header h2{margin:0 0 6px 0;font-size:16px;}' +
+    '.slip-header p{margin:3px 0;font-size:12px;}' +
+    'table{width:100%;border-collapse:collapse;margin-bottom:28px;}' +
+    'th,td{border:1px solid #111;padding:6px 8px;font-size:11.5px;}' +
+    'th{background:#f1f5f9;text-align:left;}' +
+    '.sig-row{display:flex;justify-content:space-between;margin-top:36px;font-size:12px;font-weight:700;}' +
+  '</style></head><body>');
+  printWin.document.write(sectionsHtml);
+  printWin.document.write('<div class="sig-row"><span>Admin / Site Incharge Sign: ____________________</span><span>Labour Signature: ____________________</span></div>');
+  printWin.document.write('</body></html>');
+  printWin.document.close();
+  printWin.focus();
+  setTimeout(function () { printWin.print(); }, 300);
 }
 
 // ─── UTILITY ──────────────────────────────────────────────────────────────────

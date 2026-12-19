@@ -8,7 +8,7 @@
   <title>Add / View Advances - Admin Portal</title>
   <link rel="manifest" href="../manifest.json"/>
   <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
-  <link rel="stylesheet" href="../css/basic.css"/>
+  <link rel="stylesheet" href="../css/basic.css?v=13"/>
 </head>
 <body>
 
@@ -48,7 +48,7 @@
   <p id="advanceMsg"></p>
 
   <hr/>
-  <h3>View Advances by Labour</h3>
+  <h3>View &amp; Print Advances by Labour</h3>
   <table>
     <tr>
       <td><label>View Advances for:</label></td>
@@ -57,13 +57,20 @@
           <option value="">-- Select Labour --</option>
         </select>
       </td>
+      <td><label>Month (Optional):</label></td>
+      <td><input type="month" id="viewAdvanceMonth" onchange="viewAdvances()"/></td>
+      <td>
+        <button type="button" onclick="printLabourAdvances('single')">&#128438; Print Labour Advance</button>
+        &nbsp;
+        <button type="button" onclick="printLabourAdvances('all')">&#128438; Print All Advances</button>
+      </td>
     </tr>
   </table>
   <div id="advanceList"></div>
 
-  <script src="../js/storage.js?v=6"></script>
-  <script src="../js/seed_labours.js?v=6"></script>
-  <script src="../js/admin.js?v=8"></script>
+  <script src="../js/storage.js?v=16"></script>
+  <script src="../js/seed_labours.js?v=16"></script>
+  <script src="../js/admin.js?v=16"></script>
 
 </body>
 </html>

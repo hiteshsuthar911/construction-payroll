@@ -619,71 +619,150 @@ function printAttendanceSheet(mode, singleId) {
   var mon        = Number(parts[1]);
   var totalDays  = daysInMonth(year, mon);
   var attendance = getAttendance();
+  var advances   = getAdvances();
+  var monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var monthLabel = (monthNames[mon - 1] || month) + " " + year;
 
   var printWin = window.open("", "_blank");
   if (!printWin) { alert("Popup blocked! Please allow popups to print."); return; }
 
   var titleText = (targetLabours.length === 1)
-    ? "Monthly Attendance Sheet: " + targetLabours[0].name + " (" + month + ")"
-    : "Construction Site - Monthly Attendance Sheet (" + month + ")";
+    ? "Workman's Attendance Card - " + targetLabours[0].name + " (" + month + ")"
+    : "Workman's Attendance Cards (" + month + ")";
 
-  var days = [];
-  for (var d = 1; d <= totalDays; d++) days.push(d);
+  function escHtml(str) {
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
 
-  var tableHead = '<tr><th>Sr.</th><th>Name</th><th>Type</th><th>Rate</th>';
-  days.forEach(function (d) {
-    var dayOfWeek = DAYS_SHORT[new Date(year, mon - 1, d).getDay()].charAt(0);
-    tableHead += '<th>' + d + '<br/><small>' + dayOfWeek + '</small></th>';
-  });
-  tableHead += '<th>Full</th><th>Half</th><th>1.5D</th><th>Days</th><th>Hrs</th><th>Gross</th></tr>';
+  function getCardMark(rec) {
+    if (!rec) return { i: "", ii: "", remark: "" };
+    var r = resolveAttendanceRecord(rec, 0);
+    var remParts = [];
+    if (r.otHours > 0) remParts.push("OT " + r.otHours + "h");
+    if (r.note && r.note !== "-") remParts.push(r.note);
+    var rem = escHtml(remParts.join(" | "));
+    if (r.shift === "Full Day") return { i: "P", ii: "P", remark: rem };
+    if (r.shift === "Half Day") return { i: "P", ii: "A", remark: rem };
+    if (r.shift === "1.5 Day")  return { i: "P", ii: "1.5", remark: rem };
+    return { i: "A", ii: "A", remark: rem };
+  }
 
-  var tableBody = "";
-  targetLabours.forEach(function (l, i) {
-    var pCount = 0, hCount = 0, ohCount = 0, equivDays = 0, totalHrs = 0, gross = 0;
-    var cells = "";
-
-    days.forEach(function (d) {
-      var dateStr = month + "-" + String(d).padStart(2, "0");
-      var rec     = attendance[dateStr] && attendance[dateStr][l.id];
-      var symbol  = "-";
-      if (rec) {
-        var r = resolveAttendanceRecord(rec, l.dailyWage);
-        symbol = getShiftSymbol(rec);
-        if (r.shift === "Full Day")      pCount++;
-        else if (r.shift === "Half Day") hCount++;
-        else if (r.shift === "1.5 Day")  ohCount++;
-        equivDays += r.dayValue;
-        totalHrs  += r.totalHours;
-        gross     += r.totalWage;
+  var cardsHtml = targetLabours.map(function (l, idx) {
+    var equivDays = 0, gross = 0;
+    var advByDate = {};
+    var monthAdvance = 0;
+    advances.forEach(function (a) {
+      if (a.labourId === l.id && String(a.date || "").indexOf(month) === 0) {
+        var amt = Number(a.amount) || 0;
+        monthAdvance += amt;
+        advByDate[a.date] = (advByDate[a.date] || 0) + amt;
       }
-      cells += '<td align="center">' + symbol + '</td>';
     });
 
-    tableBody += '<tr>' +
-      '<td align="center">' + (i + 1) + '</td>' +
-      '<td><b>' + l.name + '</b></td>' +
-      '<td>' + (l.type === "Mistry" ? "M" : "H") + '</td>' +
-      '<td align="right">' + l.dailyWage + '</td>' +
-      cells +
-      '<td align="center">' + pCount + '</td>' +
-      '<td align="center">' + hCount + '</td>' +
-      '<td align="center">' + ohCount + '</td>' +
-      '<td align="center"><b>' + equivDays + '</b></td>' +
-      '<td align="center">' + totalHrs + '</td>' +
-      '<td align="right">&#8377;' + Math.round(gross) + '</td>' +
-    '</tr>';
-  });
+    for (var d = 1; d <= totalDays; d++) {
+      var dateStr = month + "-" + String(d).padStart(2, "0");
+      var rec = attendance[dateStr] && attendance[dateStr][l.id];
+      if (rec) {
+        var r = resolveAttendanceRecord(rec, l.dailyWage);
+        equivDays += r.dayValue;
+        gross += r.totalWage;
+      }
+    }
 
-  printWin.document.write('<!DOCTYPE html><html><head><title>' + titleText + '</title>');
-  printWin.document.write('<style>@page{size:landscape;margin:7mm;} body{font-family:Arial,sans-serif;font-size:10px;margin:0;} h2{margin:0 0 4px 0;font-size:14px;} p{margin:3px 0 6px 0;} table{border-collapse:collapse;width:100%;} th,td{border:1px solid #000;padding:2px 3px;font-size:8.5px;white-space:nowrap;} th{background:#f1f5f9;}</style>');
+    var equivRounded = Math.round(equivDays * 10) / 10;
+    var rate8h = Math.round(getEightHourRate(l.dailyWage) * 100) / 100;
+    var totalAmt = Math.round(gross);
+    var advRounded = Math.round(monthAdvance);
+    var balPayable = totalAmt - advRounded;
+
+    function buildHalfTable(startDay, endDay) {
+      var rows = "";
+      for (var d = startDay; d <= endDay; d++) {
+        if (d > totalDays) {
+          rows += '<tr><td class="c-date">' + d + '</td><td></td><td></td><td></td><td></td></tr>';
+        } else {
+          var ds = month + "-" + String(d).padStart(2, "0");
+          var rec = attendance[ds] && attendance[ds][l.id];
+          var mark = getCardMark(rec);
+          var advCell = advByDate[ds] ? ('&#8377;' + advByDate[ds]) : '';
+          rows += '<tr>' +
+            '<td class="c-date">' + d + '</td>' +
+            '<td class="c-mark">' + mark.i + '</td>' +
+            '<td class="c-mark">' + mark.ii + '</td>' +
+            '<td class="c-adv">' + advCell + '</td>' +
+            '<td class="c-rem">' + mark.remark + '</td>' +
+          '</tr>';
+        }
+      }
+      return '<table class="reg-table">' +
+        '<thead>' +
+          '<tr><th rowspan="2" style="width:28px;">Date</th><th colspan="2">Present or Absent</th><th rowspan="2" style="width:52px;">Advance</th><th rowspan="2">Remarks</th></tr>' +
+          '<tr><th style="width:26px;">I</th><th style="width:26px;">II</th></tr>' +
+        '</thead>' +
+        '<tbody>' + rows + '</tbody>' +
+      '</table>';
+    }
+
+    var pageBreak = (idx < targetLabours.length - 1) ? ' page-break' : '';
+    return '<div class="card-sheet' + pageBreak + '">' +
+      '<div class="card-top">' +
+        '<div class="top-left">' +
+          '<div class="line-row"><span class="lbl">Total Days</span><span class="val">' + totalDays + '</span></div>' +
+          '<div class="line-row"><span class="lbl">Present Days</span><span class="val">' + equivRounded + '</span></div>' +
+          '<div class="line-row"><span class="lbl">Rate Rs.</span><span class="val">' + rate8h + '</span><span class="lbl-sm">P.</span><span class="val-sm">00</span></div>' +
+          '<div class="line-row"><span class="lbl">Total Amt. Rs.</span><span class="val">' + totalAmt + '</span><span class="lbl-sm">P.</span><span class="val-sm">00</span></div>' +
+          '<div class="line-row"><span class="lbl">Advance Rs.</span><span class="val">' + advRounded + '</span></div>' +
+          '<div class="line-row"><span class="lbl">Deduction Rs.</span><span class="val">0</span></div>' +
+          '<div class="line-row"><span class="lbl">Total Ded. Rs.</span><span class="val">' + advRounded + '</span></div>' +
+          '<div class="line-row"><span class="lbl">Bal. Payable Rs.</span><span class="val"><b>' + balPayable + '</b></span><span class="lbl-sm">P.</span><span class="val-sm">00</span></div>' +
+          '<div class="line-row"><span class="lbl">Paid Date</span><span class="val">&nbsp;</span></div>' +
+          '<div class="line-row"><span class="lbl">Sign.</span><span class="val">&nbsp;</span></div>' +
+        '</div>' +
+        '<div class="top-right">' +
+          '<div class="card-title">WORKMAN\'S<br/>ATTENDANCE<br/>CARD</div>' +
+          '<div class="line-row"><span class="lbl">Name of the Factory</span><span class="val">MTS DECOR / Site</span></div>' +
+          '<div class="line-row"><span class="lbl">Card No.</span><span class="val">' + escHtml(l.id) + '</span></div>' +
+          '<div class="line-row"><span class="lbl">Name</span><span class="val"><b>' + escHtml(l.name) + '</b></span></div>' +
+          '<div class="line-row"><span class="lbl">Category</span><span class="val">' + escHtml(l.type) + '</span><span class="lbl-sm">Ph.</span><span class="val">' + escHtml(l.phone || "-") + '</span></div>' +
+          '<div class="line-row"><span class="lbl">For the month of</span><span class="val"><b>' + escHtml(monthLabel) + '</b></span></div>' +
+          '<div class="line-row"><span class="lbl">Wages at the rate of Rs.</span><span class="val">&#8377;' + rate8h + ' (8h) / &#8377;' + l.dailyWage + ' (12h)</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card-bottom">' +
+        '<div class="half-col">' + buildHalfTable(1, 16) + '</div>' +
+        '<div class="half-col">' + buildHalfTable(17, 31) + '</div>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+
+  printWin.document.write('<!DOCTYPE html><html><head><title>' + escHtml(titleText) + '</title>');
+  printWin.document.write('<style>' +
+    '@page{size:A4 portrait;margin:8mm;}' +
+    '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+    'body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#111;margin:0;padding:0;}' +
+    '.card-sheet{width:100%;max-width:760px;margin:0 auto 12px;}' +
+    '.page-break{page-break-after:always;}' +
+    '.card-top{display:flex;border:2px solid #111;background:#f8c8d8;margin-bottom:14px;}' +
+    '.top-left,.top-right{flex:1;padding:12px 14px;}' +
+    '.top-left{border-right:2px solid #111;}' +
+    '.card-title{text-align:center;font-size:15px;font-weight:800;letter-spacing:0.6px;line-height:1.25;margin-bottom:12px;}' +
+    '.line-row{display:flex;align-items:flex-end;margin-bottom:8px;font-size:11px;gap:6px;}' +
+    '.lbl{font-weight:700;white-space:nowrap;}' +
+    '.lbl-sm{font-weight:700;white-space:nowrap;margin-left:4px;}' +
+    '.val{flex:1;border-bottom:1px solid #111;padding:0 4px 1px;min-height:15px;}' +
+    '.val-sm{width:32px;border-bottom:1px solid #111;padding:0 4px 1px;text-align:center;min-height:15px;}' +
+    '.card-bottom{display:flex;border:2px solid #111;background:#f8c8d8;padding:10px;gap:12px;}' +
+    '.half-col{flex:1;}' +
+    '.reg-table{width:100%;border-collapse:collapse;font-size:10px;background:#f8c8d8;}' +
+    '.reg-table th,.reg-table td{border:1px solid #111;padding:3px 4px;text-align:center;height:19px;}' +
+    '.reg-table th{font-weight:700;font-size:9.5px;}' +
+    '.c-date{font-weight:700;}' +
+    '.c-mark{font-weight:700;}' +
+    '.c-adv{text-align:right;}' +
+    '.c-rem{text-align:left;font-size:9px;}' +
+  '</style>');
   printWin.document.write('</head><body>');
-  printWin.document.write('<h2>CONSTRUCTION SITE - ATTENDANCE REGISTER</h2>');
-  printWin.document.write('<p><b>Month:</b> ' + month + ' &nbsp;|&nbsp; <b>Total Days:</b> ' + totalDays + ' &nbsp;|&nbsp; <b>Labours Count:</b> ' + targetLabours.length + '</p>');
-  printWin.document.write('<hr/>');
-  printWin.document.write('<table border="1" cellpadding="5" cellspacing="0" width="100%"><thead>' + tableHead + '</thead><tbody>' + tableBody + '</tbody></table>');
-  printWin.document.write('<br/><p><b>Legend:</b> P = Full Day (8 hrs), H = Half Day (4 hrs), 1.5 = 1.5 Day (12 hrs), A = Absent, - = Not Marked</p>');
-  printWin.document.write('<br/><br/><br/>');
-  printWin.document.write('<table width="100%"><tr><td><b>Supervisor Signature:</b> ___________________</td><td align="right"><b>Site Engineer / Incharge:</b> ___________________</td></tr></table>');
+  printWin.document.write(cardsHtml);
   printWin.document.write('</body></html>');
   printWin.document.close();
   printWin.focus();

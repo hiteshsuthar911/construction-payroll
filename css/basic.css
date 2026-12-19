@@ -233,6 +233,10 @@ legend {
     padding: 16px 16px 40px;
   }
 
+  button {
+    min-height: 38px;
+  }
+
   table[border="1"] {
     display: block;
     overflow-x: auto;
@@ -244,13 +248,17 @@ legend {
    MOBILE RESPONSIVE (<= 640px)
    ========================================================================== */
 @media (max-width: 640px) {
+  html, body {
+    overflow-x: hidden;
+  }
+
   body {
-    padding: 12px 12px 36px;
+    padding: 14px 12px 40px;
     font-size: 14px;
   }
 
-  h1 { font-size: 20px; }
-  h2 { font-size: 17px; }
+  h1 { font-size: 19px; line-height: 1.3; }
+  h2 { font-size: 16.5px; line-height: 1.35; }
   h3 { font-size: 15px; }
 
   /* Prevent iOS Safari zoom on input focus & enlarge touch targets */
@@ -261,21 +269,39 @@ legend {
   input[type="month"],
   select {
     font-size: 16px;
-    min-height: 40px;
+    min-height: 42px;
     width: 100%;
   }
 
+  /* Keep inline table number/text inputs usable inside Hajzri */
+  table[border="1"]:has(thead) input[type="number"] {
+    width: 68px !important;
+    min-height: 36px;
+    padding: 4px 6px;
+  }
+  table[border="1"]:has(thead) input[type="text"],
+  table[border="1"]:has(thead) select {
+    min-width: 120px;
+    min-height: 36px;
+    padding: 4px 6px;
+  }
+
   button {
-    min-height: 38px;
+    min-height: 40px;
     padding: 8px 12px;
     font-size: 13px;
   }
 
-  /* Stack control/filter tables & home portal cards vertically on phone */
+  /* Stack control/filter tables, portal cards & form tables (no thead) vertically */
   table:not([border="1"]),
   table:not([border="1"]) tbody,
   table:not([border="1"]) tr,
   table:not([border="1"]) td,
+  table[border="1"]:not(:has(thead)),
+  table[border="1"]:not(:has(thead)) tbody,
+  table[border="1"]:not(:has(thead)) tr,
+  table[border="1"]:not(:has(thead)) th,
+  table[border="1"]:not(:has(thead)) td,
   #portalCardsTable,
   #portalCardsTable tbody,
   #portalCardsTable tr,
@@ -288,12 +314,49 @@ legend {
     padding: 4px 0;
   }
 
+  table[border="1"]:not(:has(thead)) th,
+  table[border="1"]:not(:has(thead)) td {
+    border-left: none;
+    border-right: none;
+    padding: 8px 10px;
+  }
+
+  table[border="1"]:not(:has(thead)) td:has(> label) {
+    background: #f8fafc;
+    font-weight: 600;
+    padding-bottom: 4px;
+    border-bottom: none;
+  }
+
+  table[border="1"]:has(thead) th,
+  table[border="1"]:has(thead) td {
+    padding: 7px 8px;
+    font-size: 12.5px;
+  }
+
   #portalCardsTable td {
     margin-bottom: 12px;
   }
 
   fieldset {
-    padding: 12px 14px;
+    padding: 12px 12px;
+  }
+
+  fieldset button {
+    width: 100%;
+    margin-bottom: 6px;
+  }
+
+  .login-form {
+    padding: 22px 18px;
+  }
+
+  #toastContainer {
+    top: 10px;
+    right: 10px;
+    left: 10px;
+    width: auto;
+    max-width: none;
   }
 }
 

@@ -8,7 +8,7 @@
   <title>All Registered Labours - Admin Portal</title>
   <link rel="manifest" href="../manifest.json"/>
   <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
-  <link rel="stylesheet" href="../css/basic.css"/>
+  <link rel="stylesheet" href="../css/basic.css?v=13"/>
 </head>
 <body>
 
@@ -131,6 +131,37 @@
         <td><label>Branch Name:</label></td><td><input type="text" id="editBankBranch"/></td>
       </tr>
       <tr>
+        <td><label>Live Photo:</label></td>
+        <td colspan="3">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <button type="button" onclick="document.getElementById('labourPhotoFile').click()">&#128248; Click Photo (This Device)</button>
+            <button type="button" id="openCameraBtn" onclick="startLabourCamera()">&#127909; Open Webcam</button>
+            <button type="button" id="phoneCameraBtn" onclick="startPhoneCameraLink()">&#128241; Use Phone Camera (No Login)</button>
+            <button type="button" id="capturePhotoBtn" onclick="captureLabourPhoto()" style="display:none; background:#10b981; border-color:#10b981; color:#fff;">&#128248; Capture Photo</button>
+            <button type="button" id="stopCameraBtn" onclick="stopLabourCamera()" style="display:none;">&#9209; Close Camera</button>
+            <button type="button" id="removePhotoBtn" onclick="removeLabourPhoto()" style="display:none;">&#128465; Remove Photo</button>
+            <input type="file" id="labourPhotoFile" accept="image/*" capture="environment" onchange="onLabourPhotoFile(this)" style="display:none;"/>
+          </div>
+          <div id="phoneCameraBox" style="display:none; margin-top:10px; padding:12px; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc;">
+            <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+              <img id="phoneCameraQr" alt="QR Code" style="width:130px; height:130px; border:1px solid #e2e8f0; border-radius:8px; background:#fff;"/>
+              <div>
+                <p style="margin:0 0 6px 0; font-weight:600; color:#0f172a;">Scan QR or open this link on your phone (No Login):</p>
+                <a id="phoneCameraUrl" href="#" target="_blank" style="word-break:break-all; font-size:13px;"></a>
+                <p id="phoneCameraStatus" style="margin:8px 0 0 0; font-size:12.5px; color:#2563eb;">Waiting for photo from phone...</p>
+                <button type="button" onclick="stopPhoneCameraPoll()" style="margin-top:6px;">Close</button>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:8px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <video id="labourCameraVideo" autoplay playsinline style="display:none; width:170px; height:170px; object-fit:cover; border-radius:10px; border:1px solid #cbd5e1;"></video>
+            <img id="labourPhotoPreview" alt="Labour Photo Preview" style="display:none; width:110px; height:110px; object-fit:cover; border-radius:10px; border:1px solid #cbd5e1;"/>
+            <canvas id="labourPhotoCanvas" style="display:none;"></canvas>
+            <input type="hidden" id="labourPhotoData"/>
+          </div>
+        </td>
+      </tr>
+      <tr>
         <td colspan="4">
           <button onclick="saveEdit()">&#10003; Update Labour</button>
           &nbsp;
@@ -141,9 +172,9 @@
     <p id="editMsg"></p>
   </div>
 
-  <script src="../js/storage.js?v=6"></script>
-  <script src="../js/seed_labours.js?v=6"></script>
-  <script src="../js/admin.js?v=8"></script>
+  <script src="../js/storage.js?v=15"></script>
+  <script src="../js/seed_labours.js?v=15"></script>
+  <script src="../js/admin.js?v=15"></script>
 
 </body>
 </html>

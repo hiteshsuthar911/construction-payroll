@@ -459,6 +459,10 @@ function openEdit(id) {
   setElVal("editBankIfsc",    b.ifscCode || "");
   setElVal("editBankBranch",  b.branchName || "");
 
+  stopLabourCamera();
+  stopPhoneCameraPoll();
+  setPhotoPreview(l.photo || "");
+
   var editMsg = document.getElementById("editMsg");
   if (editMsg) editMsg.innerText = "";
   var editSec = document.getElementById("editSection");
@@ -487,6 +491,8 @@ function saveEdit() {
   var bankAccount = document.getElementById("editBankAccount").value.trim();
   var bankIfsc    = document.getElementById("editBankIfsc").value.trim().toUpperCase();
   var bankBranch  = document.getElementById("editBankBranch").value.trim();
+  var photoEl     = document.getElementById("labourPhotoData");
+  var photo       = photoEl ? photoEl.value : "";
 
   var msg = document.getElementById("editMsg");
 
@@ -500,7 +506,7 @@ function saveEdit() {
   labours[idx] = Object.assign({}, labours[idx], {
     name: name, type: type, dailyWage: Number(wage),
     mobile: mobile, address: address, joining: joining,
-    aadhar: aadhar, status: status,
+    aadhar: aadhar, photo: photo, status: status,
     paymentMode: paymentMode, upiId: upiId, upiApp: upiApp,
     bankDetails: {
       accountHolderName: bankHolder,
@@ -513,6 +519,8 @@ function saveEdit() {
 
   saveLabours(labours);
   apiUpdateLabour(labours[idx]);
+  stopLabourCamera();
+  stopPhoneCameraPoll();
   showMsg(msg, "SUCCESS: Labour updated!", "green");
   refreshAllAdminViews();
   setTimeout(function () {
@@ -522,6 +530,8 @@ function saveEdit() {
 }
 
 function cancelEdit() {
+  stopLabourCamera();
+  stopPhoneCameraPoll();
   var editSec = document.getElementById("editSection");
   if (editSec) editSec.style.display = "none";
 }

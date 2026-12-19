@@ -413,7 +413,7 @@ function renderLabourList() {
     var upiText = l.upiId ? (l.upiId + (l.upiApp ? " (" + l.upiApp + ")" : "")) : "-";
 
     var photoThumb = l.photo
-      ? '<img src="' + l.photo + '" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;vertical-align:middle;margin-right:8px;"/>'
+      ? '<img src="' + l.photo + '" alt="' + String(l.name || "").replace(/"/g, "&quot;") + '" onclick="openLabourProfileTab(\'' + l.id + '\')" title="Click to open full profile in new tab" style="width:40px;height:40px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;vertical-align:middle;margin-right:8px;cursor:pointer;"/>'
       : '';
 
     return '<tr>' +
@@ -433,6 +433,90 @@ function renderLabourList() {
       '</td>' +
     '</tr>';
   }).join("");
+}
+
+function openLabourProfileTab(id) {
+  var l = getLabourById(id);
+  if (!l) return;
+  var b = l.bankDetails || {};
+  var rate8h = Math.round(getEightHourRate(l.dailyWage) * 100) / 100;
+  var hrRate = Math.round(getHourlyRate(l.dailyWage) * 100) / 100;
+
+  function esc(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  var win = window.open("", "_blank");
+  if (!win) {
+    alert("Popup blocked! Please allow popups to view the labour profile in a new tab.");
+    return;
+  }
+
+  var photoHtml = l.photo
+    ? '<img src="' + l.photo + '" alt="' + esc(l.name) + '" style="width:140px;height:140px;object-fit:cover;border-radius:14px;border:1px solid #cbd5e1;"/>'
+    : '<div style="width:140px;height:140px;border-radius:14px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;border:1px solid #bfdbfe;">' + esc((l.name || "?").charAt(0).toUpperCase()) + '</div>';
+
+  var statusBg = (l.status === "Active") ? "#dcfce7" : "#fee2e2";
+  var statusColor = (l.status === "Active") ? "#166534" : "#991b1b";
+
+  win.document.write('<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>' + esc(l.name) + ' - Labour Profile</title>');
+  win.document.write('<style>' +
+    '*{box-sizing:border-box;}' +
+    'body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f4f6f9;color:#1e293b;margin:0;padding:24px 16px;}' +
+    '.card{max-width:760px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(15,23,42,0.06);}' +
+    '.top{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid #e2e8f0;margin-bottom:18px;}' +
+    '.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:' + statusBg + ';color:' + statusColor + ';}' +
+    '.type-pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#eff6ff;color:#1d4ed8;margin-left:6px;}' +
+    'h1{margin:0 0 6px 0;font-size:24px;color:#0f172a;}' +
+    '.sub{color:#64748b;font-size:13.5px;margin:0 0 10px 0;}' +
+    'h3{font-size:15px;color:#0f172a;margin:18px 0 8px 0;}' +
+    'table{width:100%;border-collapse:collapse;margin-bottom:12px;}' +
+    'td{border:1px solid #e2e8f0;padding:9px 12px;font-size:13.5px;}' +
+    '.lbl{width:34%;background:#f8fafc;font-weight:600;color:#334155;}' +
+    '.actions{display:flex;gap:10px;margin-top:16px;}' +
+    'button{padding:9px 16px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:13.5px;font-weight:600;}' +
+    '.btn-primary{background:#2563eb;border-color:#2563eb;color:#fff;}' +
+    '@media print{body{background:#fff;padding:0;}.card{box-shadow:none;border:none;}.actions{display:none;}}' +
+  '</style></head><body>');
+  win.document.write('<div class="card">' +
+    '<div class="top">' +
+      photoHtml +
+      '<div style="flex:1;min-width:200px;">' +
+        '<h1>' + esc(l.name) + '</h1>' +
+        '<p class="sub">Labour ID: <b>' + esc(l.id) + '</b> &bull; Joined: ' + esc(l.joining || "-") + '</p>' +
+        '<span class="badge">' + esc(l.status || "Active") + '</span>' +
+        '<span class="type-pill">' + esc(l.type) + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<h3>Basic &amp; Wage Details</h3>' +
+    '<table>' +
+      '<tr><td class="lbl">Full Name</td><td><b>' + esc(l.name) + '</b></td></tr>' +
+      '<tr><td class="lbl">Category / Type</td><td>' + esc(l.type) + '</td></tr>' +
+      '<tr><td class="lbl">12-Hr Daily Wage</td><td><b>&#8377;' + esc(l.dailyWage) + '</b> (8h: &#8377;' + rate8h + ' | &#8377;' + hrRate + '/hr)</td></tr>' +
+      '<tr><td class="lbl">Mobile Number</td><td>' + esc(l.mobile || "-") + '</td></tr>' +
+      '<tr><td class="lbl">Address</td><td>' + esc(l.address || "-") + '</td></tr>' +
+      '<tr><td class="lbl">Aadhar / ID No</td><td>' + esc(l.aadhar || "-") + '</td></tr>' +
+    '</table>' +
+    '<h3>Payment &amp; UPI Details</h3>' +
+    '<table>' +
+      '<tr><td class="lbl">Preferred Payment Mode</td><td>' + esc(l.paymentMode || "Cash") + '</td></tr>' +
+      '<tr><td class="lbl">UPI ID</td><td>' + esc(l.upiId || "-") + '</td></tr>' +
+      '<tr><td class="lbl">UPI App</td><td>' + esc(l.upiApp || "-") + '</td></tr>' +
+    '</table>' +
+    '<h3>Bank Account Details</h3>' +
+    '<table>' +
+      '<tr><td class="lbl">Account Holder Name</td><td>' + esc(b.accountHolderName || "-") + '</td></tr>' +
+      '<tr><td class="lbl">Bank Name</td><td>' + esc(b.bankName || "-") + '</td></tr>' +
+      '<tr><td class="lbl">Account Number</td><td>' + esc(b.accountNumber || "-") + '</td></tr>' +
+      '<tr><td class="lbl">IFSC Code</td><td>' + esc(b.ifscCode || "-") + '</td></tr>' +
+      '<tr><td class="lbl">Branch Name</td><td>' + esc(b.branchName || "-") + '</td></tr>' +
+    '</table>' +
+    '<div class="actions">' +
+      '<button class="btn-primary" onclick="window.print()">&#128438; Print Profile</button>' +
+      '<button onclick="window.close()">Close Tab</button>' +
+    '</div>' +
+  '</div></body></html>');
+  win.document.close();
 }
 
 // ─── EDIT LABOUR ──────────────────────────────────────────────────────────────

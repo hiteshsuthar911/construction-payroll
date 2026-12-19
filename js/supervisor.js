@@ -30,7 +30,9 @@ function showSupDashboard() {
   syncFromBackend(function () {
     try {
       populateWageDropdown();
-      loadHajzri();
+      if (!hajzriDirty) {
+        loadHajzri();
+      }
     } catch (e) { console.error(e); }
   });
 }
@@ -65,6 +67,9 @@ window.addEventListener("DOMContentLoaded", function () {
 var TABS = ["hajzri", "attendance", "wages", "summary"];
 
 function showTab(name) {
+  if (name !== "hajzri" && hajzriAutoSaveTimer) {
+    saveHajzri(true);
+  }
   TABS.forEach(function (t) {
     var pane = document.getElementById("tab_" + t);
     if (pane) pane.style.display = (t === name) ? "block" : "none";
@@ -110,7 +115,19 @@ function getShiftDetails(shift, wage12hr, otHours) {
 // ─── 1. DAILY HAJZRI (ATTENDANCE & OVERTIME) ──────────────────────────────────
 // ==============================================================================
 
+var hajzriDirty = false;
+var hajzriAutoSaveTimer = null;
+
+function scheduleAutoSaveHajzri() {
+  hajzriDirty = true;
+  if (hajzriAutoSaveTimer) clearTimeout(hajzriAutoSaveTimer);
+  hajzriAutoSaveTimer = setTimeout(function () {
+    saveHajzri(true);
+  }, 300);
+}
+
 function loadHajzri() {
+  hajzriDirty = false;
   var date      = document.getElementById("hajzriDate").value;
   var labours   = getActiveLabours();
   var statusDiv = document.getElementById("hajzriStatus");
@@ -171,7 +188,7 @@ function loadHajzri() {
         '<b>&#8377;<span id="att_est_wage_' + l.id + '">' + resolved.totalWage + '</span></b>' +
       '</td>' +
       '<td>' +
-        '<input type="text" id="att_note_' + l.id + '" value="' + safeNote + '" placeholder="site / work details"/>' +
+        '<input type="text" id="att_note_' + l.id + '" value="' + safeNote + '" placeholder="site / work details" oninput="scheduleAutoSaveHajzri()"/>' +
       '</td>' +
     '</tr>';
   }).join("");
@@ -181,7 +198,7 @@ function loadHajzri() {
   recalculateHajzriSummaryStats();
 }
 
-function onHajzriFieldChange(labourId) {
+function onHajzriFieldChange(labourId, skipAutoSave) {
   var l = getLabourById(labourId);
   if (!l) return;
 
@@ -197,6 +214,9 @@ function onHajzriFieldChange(labourId) {
   if (hrsSpan)  hrsSpan.innerText  = d.totalHours;
   if (wageSpan) wageSpan.innerText = d.totalWage;
   recalculateHajzriSummaryStats();
+  if (!skipAutoSave) {
+    scheduleAutoSaveHajzri();
+  }
 }
 
 function recalculateHajzriSummaryStats() {
@@ -288,9 +308,10 @@ function bulkSetShift(shift) {
     var sel = document.getElementById("att_shift_" + id);
     if (sel) {
       sel.value = shift;
-      onHajzriFieldChange(id);
+      onHajzriFieldChange(id, true);
     }
   });
+  scheduleAutoSaveHajzri();
   showNotification("Updated " + ids.length + " labours to " + shift, "info");
 }
 
@@ -299,9 +320,10 @@ function markAllShift(shift) {
     var sel = document.getElementById("att_shift_" + l.id);
     if (sel) {
       sel.value = shift;
-      onHajzriFieldChange(l.id);
+      onHajzriFieldChange(l.id, true);
     }
   });
+  scheduleAutoSaveHajzri();
   showNotification("Marked all labours as " + shift, "info");
 }
 
@@ -322,20 +344,27 @@ function bulkSetOtPrompt() {
     var otEl = document.getElementById("att_ot_" + id);
     if (otEl) {
       otEl.value = ot;
-      onHajzriFieldChange(id);
+      onHajzriFieldChange(id, true);
     }
   });
+  scheduleAutoSaveHajzri();
 }
 
 // ─── SAVE HAJZRI ──────────────────────────────────────────────────────────────
-function saveHajzri() {
+function saveHajzri(silent) {
+  if (hajzriAutoSaveTimer) {
+    clearTimeout(hajzriAutoSaveTimer);
+    hajzriAutoSaveTimer = null;
+  }
   var date    = document.getElementById("hajzriDate").value;
   var labours = getActiveLabours();
   var msg     = document.getElementById("hajzriMsg");
 
   if (!date) {
-    msg.innerText = "ERROR: No date selected.";
-    msg.style.color = "red";
+    if (!silent && msg) {
+      msg.innerText = "ERROR: No date selected.";
+      msg.style.color = "red";
+    }
     return;
   }
 
@@ -367,9 +396,14 @@ function saveHajzri() {
 
   saveAttendance(attendance);
   apiSaveAttendanceDay(date, attendance[date]);
-  msg.innerText = "SUCCESS: Hajzri saved for " + formatDateDisplay(date) + "!";
-  msg.style.color = "green";
-  showNotification("Hajzri saved for " + formatDateDisplay(date), "success");
+  hajzriDirty = false;
+  if (msg) {
+    msg.innerText = (silent ? "Auto-saved for " : "SUCCESS: Hajzri saved for ") + formatDateDisplay(date) + "!";
+    msg.style.color = "green";
+  }
+  if (!silent) {
+    showNotification("Hajzri saved for " + formatDateDisplay(date), "success");
+  }
   recalculateHajzriSummaryStats();
 }
 

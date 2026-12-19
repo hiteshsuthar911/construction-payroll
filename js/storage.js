@@ -8,7 +8,7 @@ var API_BASE = (window.location.protocol === "http:" || window.location.protocol
   ? (window.location.origin + "/api")
   : "http://localhost:3000/api";
 
-var BACKEND_STATUS = { serverReachable: false, dbConnected: false, label: "Offline / LocalStorage Mode" };
+var BACKEND_STATUS = { serverReachable: false, dbConnected: null, label: "Checking connection..." };
 
 // ─── TOP-RIGHT NOTIFICATION BAR ───────────────────────────────────────────────
 
@@ -84,7 +84,7 @@ function syncFromBackend(onDone) {
 }
 
 function apiRequest(method, path, body) {
-  if (!BACKEND_STATUS.dbConnected) return;
+  if (BACKEND_STATUS.dbConnected === false) return;
   fetch(API_BASE + path, {
     method: method,
     headers: { "Content-Type": "application/json" },

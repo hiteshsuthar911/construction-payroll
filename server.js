@@ -3,6 +3,7 @@ const express  = require("express");
 const mongoose = require("mongoose");
 const cors     = require("cors");
 const path     = require("path");
+const os       = require("os");
 
 const Labour     = require("./models/Labour");
 const Attendance = require("./models/Attendance");
@@ -62,6 +63,46 @@ app.get("/api/health", (req, res) => {
     dbConnected: dbConnected && mongoose.connection.readyState === 1,
     database: dbConnected ? "MongoDB Atlas Cloud" : "Not configured (using localStorage)"
   });
+});
+
+// ─── DIRECT PHONE CAMERA UPLOAD (NO LOGIN) ────────────────────────────────────
+const pendingPhonePhotos = new Map();
+
+function cleanExpiredPhonePhotos() {
+  const now = Date.now();
+  for (const [k, v] of pendingPhonePhotos.entries()) {
+    if (now - v.createdAt > 10 * 60 * 1000) pendingPhonePhotos.delete(k);
+  }
+}
+
+app.get("/api/server-info", (req, res) => {
+  const nets = os.networkInterfaces();
+  const ips = [];
+  Object.keys(nets).forEach((name) => {
+    (nets[name] || []).forEach((net) => {
+      if (net.family === "IPv4" && !net.internal) ips.push(net.address);
+    });
+  });
+  res.json({ port: PORT, localIps: ips });
+});
+
+app.post("/api/photo-upload/:code", (req, res) => {
+  cleanExpiredPhonePhotos();
+  const code = String(req.params.code || "").replace(/[^a-zA-Z0-9_-]/g, "");
+  const photo = req.body && req.body.photo;
+  if (!code || !photo) {
+    return res.status(400).json({ error: "code and photo are required" });
+  }
+  pendingPhonePhotos.set(code, { photo, createdAt: Date.now() });
+  res.json({ uploaded: true, code });
+});
+
+app.get("/api/photo-upload/:code", (req, res) => {
+  cleanExpiredPhonePhotos();
+  const code = String(req.params.code || "").replace(/[^a-zA-Z0-9_-]/g, "");
+  const entry = pendingPhonePhotos.get(code);
+  if (!entry) return res.json({ ready: false });
+  res.json({ ready: true, photo: entry.photo });
 });
 
 // ─── LABOURS API ──────────────────────────────────────────────────────────────

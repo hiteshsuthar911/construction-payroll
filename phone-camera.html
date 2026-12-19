@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Phone Camera Upload - Construction Payroll</title>
+  <link rel="stylesheet" href="css/basic.css?v=13"/>
+  <style>
+    body {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 20px 16px;
+      text-align: center;
+    }
+    .cam-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 22px 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    .big-btn {
+      display: block;
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+    .btn-primary {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+    .btn-success {
+      background: #10b981;
+      border-color: #10b981;
+      color: #ffffff;
+    }
+    #previewImg {
+      display: none;
+      width: 220px;
+      height: 220px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      margin: 16px auto 8px;
+    }
+    #statusMsg {
+      margin-top: 14px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="cam-card">
+    <h2 style="margin-top:0;">&#128247; Phone Camera Photo</h2>
+    <p style="color:#64748b; font-size:13.5px;">Take a live photo with your phone camera and upload it directly to the website. No login required.</p>
+
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleFile(this)"/>
+    <input type="file" id="galleryInput" accept="image/*" style="display:none;" onchange="handleFile(this)"/>
+
+    <button type="button" class="big-btn btn-primary" onclick="document.getElementById('cameraInput').click()">
+      &#128248; Click Photo from Phone Camera
+    </button>
+    <button type="button" class="big-btn" onclick="document.getElementById('galleryInput').click()">
+      &#128444; Choose from Phone Gallery
+    </button>
+
+    <img id="previewImg" alt="Preview"/>
+    <canvas id="resizeCanvas" style="display:none;"></canvas>
+
+    <button type="button" id="uploadBtn" class="big-btn btn-success" style="display:none;" onclick="uploadPhoto()">
+      &#9729; Upload Photo to Website
+    </button>
+
+    <p id="statusMsg"></p>
+  </div>
+
+  <script>
+    var params = new URLSearchParams(window.location.search);
+    var uploadCode = params.get("code") || "";
+    var compressedDataUrl = "";
+
+    function handleFile(input) {
+      var file = input && input.files && input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        var img = new Image();
+        img.onload = function () {
+          var canvas = document.getElementById("resizeCanvas");
+          var maxDim = 360;
+          var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          compressedDataUrl = canvas.toDataURL("image/jpeg", 0.78);
+
+          var prev = document.getElementById("previewImg");
+          prev.src = compressedDataUrl;
+          prev.style.display = "block";
+          document.getElementById("uploadBtn").style.display = "block";
+          document.getElementById("statusMsg").innerText = "";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function uploadPhoto() {
+      var status = document.getElementById("statusMsg");
+      if (!uploadCode) {
+        status.style.color = "#dc2626";
+        status.innerText = "Missing upload code. Open this page using the QR/link from Add New Labour.";
+        return;
+      }
+      if (!compressedDataUrl) return;
+
+      status.style.color = "#2563eb";
+      status.innerText = "Uploading...";
+
+      fetch("/api/photo-upload/" + encodeURIComponent(uploadCode), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photo: compressedDataUrl })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.uploaded) {
+            status.style.color = "#059669";
+            status.innerText = "✅ Uploaded! Photo sent directly to Add New Labour.";
+          } else {
+            status.style.color = "#dc2626";
+            status.innerText = "Upload failed. Please try again.";
+          }
+        })
+        .catch(function () {
+          status.style.color = "#dc2626";
+          status.innerText = "Network error while uploading.";
+        });
+    }
+  </script>
+</body>
+</html>

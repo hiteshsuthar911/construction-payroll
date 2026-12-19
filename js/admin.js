@@ -217,6 +217,65 @@ function clearAddForm() {
   setElVal("paymentMode", "Cash");
   removeLabourPhoto();
   stopLabourCamera();
+  if (typeof stopPhoneCameraPoll === "function") stopPhoneCameraPoll();
+}
+
+// ─── DIRECT PHONE CAMERA LINK (NO LOGIN) ────────────────────────────────────
+var phoneCameraPollTimer = null;
+
+function stopPhoneCameraPoll() {
+  if (phoneCameraPollTimer) {
+    clearInterval(phoneCameraPollTimer);
+    phoneCameraPollTimer = null;
+  }
+  var box = document.getElementById("phoneCameraBox");
+  if (box) box.style.display = "none";
+}
+
+function startPhoneCameraLink() {
+  stopPhoneCameraPoll();
+  var code = "CAM" + Math.random().toString(36).substring(2, 8).toUpperCase();
+  var box = document.getElementById("phoneCameraBox");
+  var urlEl = document.getElementById("phoneCameraUrl");
+  var qrEl = document.getElementById("phoneCameraQr");
+  var statusEl = document.getElementById("phoneCameraStatus");
+
+  var isLocal = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+  var originPromise = isLocal
+    ? fetch("/api/server-info").then(function (r) { return r.json(); }).then(function (info) {
+        var ip = info && info.localIps && info.localIps[0];
+        return ip ? ("http://" + ip + ":" + (info.port || 3000)) : window.location.origin;
+      }).catch(function () { return window.location.origin; })
+    : Promise.resolve(window.location.origin);
+
+  originPromise.then(function (baseOrigin) {
+    var phoneUrl = baseOrigin + "/phone-camera.html?code=" + encodeURIComponent(code);
+    if (urlEl) {
+      urlEl.href = phoneUrl;
+      urlEl.innerText = phoneUrl;
+    }
+    if (qrEl) {
+      qrEl.src = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(phoneUrl);
+    }
+    if (statusEl) {
+      statusEl.style.color = "#2563eb";
+      statusEl.innerText = "Waiting for photo from phone...";
+    }
+    if (box) box.style.display = "block";
+
+    phoneCameraPollTimer = setInterval(function () {
+      fetch("/api/photo-upload/" + encodeURIComponent(code))
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.ready && res.photo) {
+            setPhotoPreview(res.photo);
+            stopPhoneCameraPoll();
+            showNotification("Photo received from phone!", "success");
+          }
+        })
+        .catch(function () {});
+    }, 2000);
+  });
 }
 
 // ─── LIVE PHOTO CAMERA & UPLOAD ───────────────────────────────────────────────

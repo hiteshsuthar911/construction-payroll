@@ -162,9 +162,11 @@ function loadHajzri() {
     var hrRate = getHourlyRate(l.dailyWage);
     var rate8h = getEightHourRate(l.dailyWage);
 
+    var isChecked = (resolved.shift !== "Absent");
+
     return '<tr id="row_hajzri_' + l.id + '" data-name="' + l.name.toLowerCase() + '" data-type="' + l.type + '">' +
       '<td align="center">' +
-        '<input type="checkbox" class="hajzri-select" value="' + l.id + '" onchange="updateHajzriSelectionCount()"/>' +
+        '<input type="checkbox" class="hajzri-select" value="' + l.id + '"' + (isChecked ? ' checked' : '') + ' onchange="onHajzriCheckboxChange(\'' + l.id + '\', this.checked)"/>' +
       '</td>' +
       '<td>' + (i + 1) + '</td>' +
       '<td><b>' + l.name + '</b><br/><small>ID: ' + l.id + '</small></td>' +
@@ -193,9 +195,22 @@ function loadHajzri() {
     '</tr>';
   }).join("");
 
-  document.getElementById("selectAllCheckbox").checked = false;
   updateHajzriSelectionCount();
   recalculateHajzriSummaryStats();
+}
+
+function onHajzriCheckboxChange(labourId, isChecked) {
+  var sel = document.getElementById("att_shift_" + labourId);
+  if (sel) {
+    if (!isChecked) {
+      sel.value = "Absent";
+      onHajzriFieldChange(labourId);
+    } else if (sel.value === "Absent") {
+      sel.value = "Full Day";
+      onHajzriFieldChange(labourId);
+    }
+  }
+  updateHajzriSelectionCount();
 }
 
 function onHajzriFieldChange(labourId, skipAutoSave) {
@@ -211,10 +226,15 @@ function onHajzriFieldChange(labourId, skipAutoSave) {
   var otHours = otEl ? (Number(otEl.value) || 0) : 0;
   var d = getShiftDetails(shift, l.dailyWage, otHours);
 
+  var row = document.getElementById("row_hajzri_" + labourId);
+  var cb = row ? row.querySelector(".hajzri-select") : null;
+  if (cb) cb.checked = (shift !== "Absent");
+
   if (hrsSpan)  hrsSpan.innerText  = d.totalHours;
   if (wageSpan) wageSpan.innerText = d.totalWage;
   recalculateHajzriSummaryStats();
   if (!skipAutoSave) {
+    updateHajzriSelectionCount();
     scheduleAutoSaveHajzri();
   }
 }
@@ -271,18 +291,47 @@ function resetHajzriFilters() {
 
 // ─── HAJZRI CHECKBOX SELECTION & BULK ACTIONS ──────────────────────────────────
 function updateHajzriSelectionCount() {
-  var checked = document.querySelectorAll(".hajzri-select:checked");
-  document.getElementById("selectedCount").innerText = checked.length;
+  var allVisible = [];
+  var checkedVisible = [];
+  document.querySelectorAll(".hajzri-select").forEach(function (cb) {
+    var tr = cb.closest("tr");
+    if (!tr || tr.style.display !== "none") {
+      allVisible.push(cb);
+      if (cb.checked) checkedVisible.push(cb);
+    }
+  });
+  var countEl = document.getElementById("selectedCount");
+  if (countEl) countEl.innerText = checkedVisible.length;
+  var selectAllCb = document.getElementById("selectAllCheckbox");
+  if (selectAllCb) {
+    selectAllCb.checked = (allVisible.length > 0 && checkedVisible.length === allVisible.length);
+  }
 }
 
 function toggleSelectAllCheckbox(isChecked) {
+  var changed = false;
   document.querySelectorAll(".hajzri-select").forEach(function (cb) {
     var tr = cb.closest("tr");
     if (tr && tr.style.display !== "none") {
       cb.checked = isChecked;
+      var sel = document.getElementById("att_shift_" + cb.value);
+      if (sel) {
+        if (!isChecked && sel.value !== "Absent") {
+          sel.value = "Absent";
+          onHajzriFieldChange(cb.value, true);
+          changed = true;
+        } else if (isChecked && sel.value === "Absent") {
+          sel.value = "Full Day";
+          onHajzriFieldChange(cb.value, true);
+          changed = true;
+        }
+      }
     }
   });
   updateHajzriSelectionCount();
+  if (changed) {
+    scheduleAutoSaveHajzri();
+  }
 }
 
 function selectAllHajzri(bool) {

@@ -133,6 +133,9 @@ app.get("/api/attendance", requireDB, async (req, res) => {
       if (!grouped[r.date]) grouped[r.date] = {};
       grouped[r.date][r.labourId] = {
         status: r.status,
+        shift: r.shift,
+        dayValue: r.dayValue,
+        hoursWorked: r.hoursWorked,
         halfDay: r.halfDay,
         otHours: r.otHours,
         otWage: r.otWage,

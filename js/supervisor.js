@@ -69,6 +69,12 @@ function showTab(name) {
     var pane = document.getElementById("tab_" + t);
     if (pane) pane.style.display = (t === name) ? "block" : "none";
   });
+  if (name === "attendance") {
+    var attMonth = document.getElementById("attMonth");
+    if (attMonth && attMonth.value && getActiveLabours().length > 0) {
+      loadAttendanceSheet();
+    }
+  }
 }
 
 // ─── SHIFT HELPERS ────────────────────────────────────────────────────────────
@@ -135,6 +141,7 @@ function loadHajzri() {
       ? resolveAttendanceRecord(rec, l.dailyWage)
       : getShiftDetails("Full Day", l.dailyWage, 0);
     var note = rec ? (rec.note || "") : "";
+    var safeNote = String(note).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     var hrRate = getHourlyRate(l.dailyWage);
     var rate8h = getEightHourRate(l.dailyWage);
 
@@ -164,7 +171,7 @@ function loadHajzri() {
         '<b>&#8377;<span id="att_est_wage_' + l.id + '">' + resolved.totalWage + '</span></b>' +
       '</td>' +
       '<td>' +
-        '<input type="text" id="att_note_' + l.id + '" value="' + note + '" placeholder="site / work details"/>' +
+        '<input type="text" id="att_note_' + l.id + '" value="' + safeNote + '" placeholder="site / work details"/>' +
       '</td>' +
     '</tr>';
   }).join("");
@@ -216,8 +223,8 @@ function recalculateHajzriSummaryStats() {
   document.getElementById("statHalf").innerText       = half;
   document.getElementById("statOneHalf").innerText    = oneHalf;
   document.getElementById("statAbsent").innerText     = absent;
-  document.getElementById("statTotalHours").innerText = totalHours;
-  document.getElementById("statWageBill").innerText   = wageBill;
+  document.getElementById("statTotalHours").innerText = Math.round(totalHours * 10) / 10;
+  document.getElementById("statWageBill").innerText   = Math.round(wageBill);
 }
 
 // ─── HAJZRI SEARCH & FILTERS ──────────────────────────────────────────────────
@@ -438,8 +445,8 @@ function loadAttendanceSheet() {
       '<td align="center"><b>' + pCount + '</b></td>' +
       '<td align="center"><b>' + hCount + '</b></td>' +
       '<td align="center"><b>' + ohCount + '</b></td>' +
-      '<td align="center"><b>' + equivDays + '</b></td>' +
-      '<td align="center"><b>' + totalHrs + '</b></td>' +
+      '<td align="center"><b>' + (Math.round(equivDays * 10) / 10) + '</b></td>' +
+      '<td align="center"><b>' + (Math.round(totalHrs * 10) / 10) + '</b></td>' +
       '<td><b>&#8377;' + Math.round(gross) + '</b></td>' +
       '<td><button onclick="printAttendanceSheet(\'single\', \'' + l.id + '\')">&#128438; Print</button></td>' +
     '</tr>';

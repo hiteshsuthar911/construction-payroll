@@ -3,62 +3,274 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <meta name="theme-color" content="#1e293b"/>
+  <meta name="theme-color" content="#f4f6f9"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
   <title>Construction Payroll System</title>
   <link rel="manifest" href="manifest.json"/>
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg"/>
   <link rel="apple-touch-icon" href="icons/icon.svg"/>
   <link rel="stylesheet" href="css/basic.css?v=14"/>
+  <style>
+    .home-wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    .hero-card {
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 28px 28px 24px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      margin-bottom: 22px;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+      margin-bottom: 10px;
+    }
+    .hero-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 6px 0;
+      letter-spacing: -0.02em;
+    }
+    .hero-sub {
+      color: #475569;
+      font-size: 15px;
+      margin: 0 0 14px 0;
+    }
+    #pwaInstallBox {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #64748b;
+    }
+    .portal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .portal-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .portal-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+    }
+    .portal-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .portal-icon.admin { background: #eff6ff; color: #2563eb; }
+    .portal-icon.sup   { background: #ecfdf5; color: #059669; }
+    .portal-card h3 {
+      font-size: 19px;
+      margin: 0 0 8px 0;
+      color: #0f172a;
+    }
+    .portal-card p {
+      color: #475569;
+      font-size: 14px;
+      margin: 0 0 18px 0;
+      line-height: 1.55;
+    }
+    .portal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .btn-portal {
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 9px;
+      border: none;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .btn-admin { background: #2563eb; }
+    .btn-admin:hover { background: #1d4ed8; }
+    .btn-sup { background: #059669; }
+    .btn-sup:hover { background: #047857; }
+    .cred-pill {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      color: #475569;
+    }
+    .guide-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+    .guide-card h3 {
+      margin: 0 0 14px 0;
+      font-size: 16px;
+    }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+    .step-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .step-title {
+      font-weight: 600;
+      color: #0f172a;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .step-desc {
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.45;
+    }
+    .home-footer {
+      text-align: center;
+      color: #64748b;
+      font-size: 12.5px;
+      margin-top: 18px;
+    }
+    @media (max-width: 900px) {
+      .steps-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .hero-card { padding: 20px 16px; }
+      .hero-title { font-size: 22px; }
+      .portal-grid { grid-template-columns: 1fr; }
+      .steps-grid { grid-template-columns: 1fr; }
+      .btn-portal { width: 100%; }
+    }
+  </style>
 </head>
 <body>
+  <div class="home-wrap">
+    <div class="hero-card">
+      <div class="hero-badge">MTS DECOR &bull; CONSTRUCTION PAYROLL</div>
+      <h1 class="hero-title">Construction Payroll &amp; Hajzri System</h1>
+      <p class="hero-sub">Mason (Mistry) &amp; Helper Labour Management, Daily Hajzri, Overtime, Advances &amp; Wage Registers</p>
 
-  <h1>&#127959; Construction Payroll &amp; Hajzri System</h1>
-  <p>Mason (Mistry) &amp; Helper Labour Management, Daily Hajzri, Overtime &amp; Wage Registers</p>
+      <div id="pwaInstallBox">
+        <button id="installAppBtn" style="display:none; background:#2563eb; border-color:#2563eb; color:#fff;" onclick="installMobileApp()">&#128241; Install Mobile App</button>
+        <small id="pwaHint">Tip: On Android Chrome tap <b>Menu &rarr; Add to Home screen</b>, or on iPhone Safari tap <b>Share &rarr; Add to Home Screen</b> to use as a Mobile App.</small>
+      </div>
+    </div>
 
-  <div id="pwaInstallBox">
-    <button id="installAppBtn" style="display:none;" onclick="installMobileApp()">&#128241; Install Mobile App</button>
-    <small id="pwaHint">Tip: On Android Chrome tap <b>Menu &rarr; Add to Home screen</b>, or on iPhone Safari tap <b>Share &rarr; Add to Home Screen</b> to use as a Mobile App.</small>
+    <div class="portal-grid">
+      <div class="portal-card">
+        <div>
+          <div class="portal-icon admin">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h3>Admin Portal</h3>
+          <p>Register labours with live photo, configure daily wage rates, manage bank/UPI transfers, and print advance statements.</p>
+        </div>
+        <div class="portal-actions">
+          <a href="pages/admin.html"><button class="btn-portal btn-admin">Open Admin Portal &rarr;</button></a>
+          <span class="cred-pill">Login: <b>admin</b> / <b>admin123</b></span>
+        </div>
+      </div>
+
+      <div class="portal-card">
+        <div>
+          <div class="portal-icon sup">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 14l2 2 4-4"/></svg>
+          </div>
+          <h3>Supervisor Portal</h3>
+          <p>Mark daily hajzri, log overtime hours, view attendance sheets, and print Workman's Attendance Cards &amp; wage slips.</p>
+        </div>
+        <div class="portal-actions">
+          <a href="pages/supervisor.html"><button class="btn-portal btn-sup">Open Supervisor Portal &rarr;</button></a>
+          <span class="cred-pill">Login: <b>supervisor</b> / <b>super123</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="guide-card">
+      <h3>&#128218; Quick Workflow</h3>
+      <div class="steps-grid">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-title">Add Workers</div>
+          <div class="step-desc">Add Mistry &amp; Helper labours with wages and photo in Admin Portal.</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-title">Daily Hajzri</div>
+          <div class="step-desc">Mark Present, Half-Day, 1.5 Day, Absent &amp; OT in Supervisor Portal.</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-title">Attendance Sheet</div>
+          <div class="step-desc">Inspect monthly attendance and print Workman's Attendance Cards.</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-title">Pay Advances</div>
+          <div class="step-desc">Record &amp; print advance (kharcha) slips in Admin Portal.</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">5</div>
+          <div class="step-title">Monthly Payout</div>
+          <div class="step-desc">Review net payable wages and print complete payout sheets.</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="home-footer">&#9729; Syncs with MongoDB Atlas Cloud when online, with automatic localStorage fallback.</p>
   </div>
-
-  <hr/>
-
-  <h2>Select Your Portal</h2>
-
-  <table id="portalCardsTable" border="1" cellpadding="20" cellspacing="5">
-    <tr>
-      <td align="center">
-        <h3>&#128274; Admin Portal</h3>
-        <p>Register labours, configure daily wage rates, manage worker directory, and record advance payments.</p>
-        <br/>
-        <a href="pages/admin.html"><button>Go to Admin Portal</button></a>
-        <br/><br/>
-        <small>Login: <b>admin</b> / <b>admin123</b></small>
-      </td>
-      <td align="center">
-        <h3>&#128203; Supervisor Portal</h3>
-        <p>Mark daily hajzri, log overtime hours, generate attendance sheets, and print wage slips.</p>
-        <br/>
-        <a href="pages/supervisor.html"><button>Go to Supervisor Portal</button></a>
-        <br/><br/>
-        <small>Login: <b>supervisor</b> / <b>super123</b></small>
-      </td>
-    </tr>
-  </table>
-
-  <hr/>
-  <h3>&#128218; How to Use</h3>
-  <ol>
-    <li><b>Add Workers:</b> Open <b>Admin Portal</b> &rarr; Add your Mistry and Helper labours with their daily wages.</li>
-    <li><b>Daily Attendance:</b> Open <b>Supervisor Portal</b> &rarr; Use <b>Daily Hajzri</b> to mark Present/Absent, Half-Day, and OT hours.</li>
-    <li><b>Review Wages:</b> Check <b>Detailed Wage Report</b> for day-wise calculations and print salary slips.</li>
-    <li><b>Pay Advances:</b> Use <b>Admin Portal</b> to record any advance payments given to labours.</li>
-    <li><b>Monthly Payout:</b> Generate <b>Monthly Summary</b> to print complete payout sheets with signature lines.</li>
-  </ol>
-
-  <hr/>
-  <p><small>&#9888; Syncs with MongoDB Atlas Cloud when online, with automatic localStorage fallback.</small></p>
 
   <script>
     if ("serviceWorker" in navigator) {

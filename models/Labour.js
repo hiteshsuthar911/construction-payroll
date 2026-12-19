@@ -9,6 +9,7 @@ const labourSchema = new mongoose.Schema({
   address:   { type: String, default: "" },
   joining:   { type: String, default: "" },
   aadhar:    { type: String, default: "" },
+  photo:     { type: String, default: "" },
   status:    { type: String, enum: ["Active", "Inactive"], default: "Active" },
 
   // Payment, UPI & Bank Account Details

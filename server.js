@@ -14,7 +14,7 @@ const PORT = process.env.PORT || 3000;
 const MONGODB_URI = (process.env.MONGODB_URI || "").trim();
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "5mb" }));
 
 // Prevent browser caching of HTML & JS files during development
 app.use((req, res, next) => {

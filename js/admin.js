@@ -157,6 +157,8 @@ function addLabour() {
   var aadhar  = document.getElementById("aadharNo").value.trim();
 
   var paymentMode = document.getElementById("paymentMode").value;
+  var photoEl     = document.getElementById("labourPhotoData");
+  var photo       = photoEl ? photoEl.value : "";
   var upiId       = document.getElementById("upiId").value.trim();
   var upiApp      = document.getElementById("upiApp").value;
   var bankHolder  = document.getElementById("bankHolderName").value.trim();
@@ -181,6 +183,7 @@ function addLabour() {
     address:    address,
     joining:    joining,
     aadhar:     aadhar,
+    photo:      photo,
     status:     "Active",
     paymentMode: paymentMode,
     upiId:       upiId,
@@ -212,6 +215,117 @@ function clearAddForm() {
     setElVal(id, "");
   });
   setElVal("paymentMode", "Cash");
+  removeLabourPhoto();
+  stopLabourCamera();
+}
+
+// ─── LIVE PHOTO CAMERA & UPLOAD ───────────────────────────────────────────────
+var labourCameraStream = null;
+
+function setPhotoPreview(dataUrl) {
+  var dataEl = document.getElementById("labourPhotoData");
+  var imgEl = document.getElementById("labourPhotoPreview");
+  var remBtn = document.getElementById("removePhotoBtn");
+  if (dataEl) dataEl.value = dataUrl || "";
+  if (imgEl) {
+    if (dataUrl) {
+      imgEl.src = dataUrl;
+      imgEl.style.display = "inline-block";
+    } else {
+      imgEl.removeAttribute("src");
+      imgEl.style.display = "none";
+    }
+  }
+  if (remBtn) remBtn.style.display = dataUrl ? "inline-block" : "none";
+}
+
+function startLabourCamera() {
+  var video = document.getElementById("labourCameraVideo");
+  var capBtn = document.getElementById("capturePhotoBtn");
+  var stopBtn = document.getElementById("stopCameraBtn");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showNotification("Camera API not supported in this browser. Use Upload / Mobile Camera instead.", "error");
+    return;
+  }
+  stopLabourCamera();
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false })
+    .then(function (stream) {
+      labourCameraStream = stream;
+      if (video) {
+        video.srcObject = stream;
+        video.style.display = "inline-block";
+      }
+      if (capBtn) capBtn.style.display = "inline-block";
+      if (stopBtn) stopBtn.style.display = "inline-block";
+    })
+    .catch(function (err) {
+      showNotification("Camera permission denied or unavailable: " + (err && err.message ? err.message : "Error"), "error");
+    });
+}
+
+function stopLabourCamera() {
+  if (labourCameraStream) {
+    labourCameraStream.getTracks().forEach(function (t) { t.stop(); });
+    labourCameraStream = null;
+  }
+  var video = document.getElementById("labourCameraVideo");
+  var capBtn = document.getElementById("capturePhotoBtn");
+  var stopBtn = document.getElementById("stopCameraBtn");
+  if (video) {
+    video.srcObject = null;
+    video.style.display = "none";
+  }
+  if (capBtn) capBtn.style.display = "none";
+  if (stopBtn) stopBtn.style.display = "none";
+}
+
+function captureLabourPhoto() {
+  var video = document.getElementById("labourCameraVideo");
+  var canvas = document.getElementById("labourPhotoCanvas");
+  if (!video || !canvas || !video.videoWidth) {
+    showNotification("Camera is still starting. Please wait a second.", "info");
+    return;
+  }
+  var maxDim = 300;
+  var w = video.videoWidth;
+  var h = video.videoHeight;
+  var scale = Math.min(1, maxDim / Math.max(w, h));
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  var ctx = canvas.getContext("2d");
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  var dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+  setPhotoPreview(dataUrl);
+  stopLabourCamera();
+  showNotification("Photo captured!", "success");
+}
+
+function removeLabourPhoto() {
+  setPhotoPreview("");
+  var fileEl = document.getElementById("labourPhotoFile");
+  if (fileEl) fileEl.value = "";
+}
+
+function onLabourPhotoFile(input) {
+  var file = input && input.files && input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    var img = new Image();
+    img.onload = function () {
+      var canvas = document.getElementById("labourPhotoCanvas");
+      if (!canvas) return;
+      var maxDim = 300;
+      var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      setPhotoPreview(canvas.toDataURL("image/jpeg", 0.75));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
 }
 
 // ─── RENDER LABOUR LIST ───────────────────────────────────────────────────────
@@ -239,9 +353,13 @@ function renderLabourList() {
       : "-";
     var upiText = l.upiId ? (l.upiId + (l.upiApp ? " (" + l.upiApp + ")" : "")) : "-";
 
+    var photoThumb = l.photo
+      ? '<img src="' + l.photo + '" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;vertical-align:middle;margin-right:8px;"/>'
+      : '';
+
     return '<tr>' +
       '<td>' + (i + 1) + '</td>' +
-      '<td><b>' + l.name + '</b><br/><small>' + (l.address || "") + '</small></td>' +
+      '<td><div style="display:flex;align-items:center;">' + photoThumb + '<div><b>' + l.name + '</b><br/><small>' + (l.address || "") + '</small></div></div></td>' +
       '<td>' + l.type + '</td>' +
       '<td>&#8377;' + l.dailyWage + '</td>' +
       '<td>' + (l.mobile || "-") + '</td>' +

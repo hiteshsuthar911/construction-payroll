@@ -184,6 +184,7 @@
       margin-top: 18px;
     }
     @media (max-width: 900px) {
+      .portal-grid { grid-template-columns: 1fr; }
       .steps-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 640px) {
@@ -234,6 +235,20 @@
         <div class="portal-actions">
           <a href="pages/supervisor.html"><button class="btn-portal btn-sup">Open Supervisor Portal &rarr;</button></a>
           <span class="cred-pill">Login: <b>supervisor</b> / <b>super123</b></span>
+        </div>
+      </div>
+
+      <div class="portal-card">
+        <div>
+          <div class="portal-icon" style="background:#fff7ed; color:#ea580c;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </div>
+          <h3>Live Selfie Check-In / Out</h3>
+          <p>Workers punch IN &amp; OUT with a live selfie inside the site GPS radius. Auto-calculates Half/Full/1.5 Day.</p>
+        </div>
+        <div class="portal-actions">
+          <a href="checkin.html"><button class="btn-portal" style="background:#ea580c;">Open Selfie Check-In &rarr;</button></a>
+          <span class="cred-pill">No Login &bull; GPS Radius</span>
         </div>
       </div>
     </div>

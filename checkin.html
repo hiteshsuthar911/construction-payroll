@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#f4f6f9"/>
+  <title>Live Selfie Attendance (IN / OUT) - Construction Payroll</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg"/>
+  <link rel="stylesheet" href="css/basic.css?v=14"/>
+  <style>
+    .checkin-wrap { max-width: 560px; margin: 0 auto; }
+    .c-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .gps-badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+    .gps-ok   { background: #dcfce7; color: #166534; }
+    .gps-err  { background: #fee2e2; color: #991b1b; }
+    .gps-wait { background: #eff6ff; color: #1d4ed8; }
+    .photo-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .cam-box {
+      width: 200px;
+      height: 200px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      object-fit: cover;
+      background: #f8fafc;
+    }
+    .punch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .btn-in  { background: #059669; border-color: #059669; color: #fff; font-weight: 700; padding: 12px; font-size: 15px; }
+    .btn-out { background: #dc2626; border-color: #dc2626; color: #fff; font-weight: 700; padding: 12px; font-size: 15px; }
+    .btn-in:disabled, .btn-out:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    @media (max-width: 480px) {
+      .punch-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="checkin-wrap">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <h1 style="margin:0; font-size:21px;">&#128248; Live Selfie Attendance (IN / OUT)</h1>
+      <a href="index.html">&#8592; Home</a>
+    </div>
+
+    <!-- 1. Site & GPS Status -->
+    <div class="c-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <b id="siteTitle">Loading site...</b>
+          <div id="todayLabel" style="font-size:12.5px; color:#64748b;"></div>
+        </div>
+        <button type="button" onclick="refreshGPS()">&#128205; Refresh GPS</button>
+      </div>
+      <div id="gpsBadge" class="gps-badge gps-wait">Checking GPS location...</div>
+    </div>
+
+    <!-- 2. Select Worker -->
+    <div class="c-card">
+      <h3 style="margin-top:0;">1. Select Your Name</h3>
+      <input type="text" id="workerSearch" placeholder="Search labour name..." oninput="renderWorkerOptions()" style="width:100%; margin-bottom:8px;"/>
+      <select id="workerSelect" onchange="onWorkerSelected()" style="width:100%;">
+        <option value="">-- Select Labour --</option>
+      </select>
+      <div id="workerStatusBox" style="margin-top:10px; font-size:13px; color:#334155;"></div>
+    </div>
+
+    <!-- 3. Live Selfie Camera (No Gallery Upload) -->
+    <div class="c-card" style="text-align:center;">
+      <h3 style="margin-top:0; text-align:left;">2. Capture Live Selfie</h3>
+      <p style="font-size:12.5px; color:#64748b; text-align:left; margin-top:0;">Live camera only (gallery upload disabled for attendance security).</p>
+
+      <div class="photo-row">
+        <div id="registeredPhotoWrap" style="display:none; text-align:center;">
+          <img id="registeredPhoto" class="cam-box" style="width:120px; height:120px;" alt="Registered Photo"/>
+          <div style="font-size:11.5px; color:#64748b; margin-top:4px;">Registered Photo</div>
+        </div>
+        <div>
+          <video id="selfieVideo" class="cam-box" autoplay playsinline muted style="display:none;"></video>
+          <img id="selfiePreview" class="cam-box" style="display:none;" alt="Live Selfie"/>
+          <canvas id="selfieCanvas" style="display:none;"></canvas>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" id="openCamBtn" onclick="startSelfieCamera()">&#127909; Open Live Camera</button>
+        <button type="button" id="snapBtn" onclick="captureSelfie()" style="display:none; background:#2563eb; border-color:#2563eb; color:#fff;">&#128248; Capture Selfie</button>
+        <button type="button" id="retakeBtn" onclick="retakeSelfie()" style="display:none;">&#128260; Retake</button>
+      </div>
+
+      <div class="punch-grid">
+        <button type="button" id="punchInBtn" class="btn-in" onclick="submitPunch('in')" disabled>&#128994; PUNCH IN</button>
+        <button type="button" id="punchOutBtn" class="btn-out" onclick="submitPunch('out')" disabled>&#128308; PUNCH OUT</button>
+      </div>
+      <p id="punchMsg" style="margin:12px 0 0 0; font-weight:600; font-size:13.5px;"></p>
+    </div>
+  </div>
+
+  <script>
+    var siteConfig = null;
+    var allWorkers = [];
+    var currentPos = null; // { lat, lng, distanceMeters }
+    var insideRadius = false;
+    var selfieDataUrl = "";
+    var camStream = null;
+
+    function getTodayDate() {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function haversine(lat1, lng1, lat2, lng2) {
+      var toRad = function (v) { return (v * Math.PI) / 180; };
+      var R = 6371000;
+      var dLat = toRad(lat2 - lat1);
+      var dLng = toRad(lng2 - lng1);
+      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+              Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function formatTime(iso) {
+      if (!iso) return "";
+      try {
+        return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true });
+      } catch (e) { return ""; }
+    }
+
+    function loadCheckinData() {
+      var today = getTodayDate();
+      document.getElementById("todayLabel").innerText = "Date: " + today;
+      fetch("/api/checkin/status?date=" + encodeURIComponent(today))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          siteConfig = data.siteConfig || { siteName: "Construction Site", radiusMeters: 150, requireLocation: true };
+          allWorkers = data.labours || [];
+          document.getElementById("siteTitle").innerText = siteConfig.siteName || "Construction Site";
+          renderWorkerOptions();
+          refreshGPS();
+        })
+        .catch(function () {
+          document.getElementById("gpsBadge").className = "gps-badge gps-err";
+          document.getElementById("gpsBadge").innerText = "Unable to connect to server.";
+        });
+    }
+
+    function refreshGPS() {
+      var badge = document.getElementById("gpsBadge");
+      if (!siteConfig || !siteConfig.requireLocation || siteConfig.latitude === null || siteConfig.longitude === null) {
+        insideRadius = true;
+        badge.className = "gps-badge gps-ok";
+        badge.innerText = "Site GPS open (Set coordinates in Admin Portal to enforce radius)";
+        updatePunchButtons();
+        return;
+      }
+      if (!navigator.geolocation) {
+        insideRadius = false;
+        badge.className = "gps-badge gps-err";
+        badge.innerText = "GPS not supported in this browser.";
+        updatePunchButtons();
+        return;
+      }
+      badge.className = "gps-badge gps-wait";
+      badge.innerText = "Checking GPS location...";
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          var lat = pos.coords.latitude;
+          var lng = pos.coords.longitude;
+          var dist = haversine(lat, lng, Number(siteConfig.latitude), Number(siteConfig.longitude));
+          var maxR = Number(siteConfig.radiusMeters) || 150;
+          currentPos = { lat: lat, lng: lng, distanceMeters: dist };
+          if (dist <= maxR) {
+            insideRadius = true;
+            badge.className = "gps-badge gps-ok";
+            badge.innerText = "✅ Inside Site Radius (" + dist + "m / " + maxR + "m)";
+          } else {
+            insideRadius = false;
+            badge.className = "gps-badge gps-err";
+            badge.innerText = "❌ Outside Site Radius (" + dist + "m away, allowed " + maxR + "m)";
+          }
+          updatePunchButtons();
+        },
+        function (err) {
+          insideRadius = false;
+          badge.className = "gps-badge gps-err";
+          badge.innerText = "❌ Location permission required: " + (err && err.message ? err.message : "Denied");
+          updatePunchButtons();
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function renderWorkerOptions() {
+      var sel = document.getElementById("workerSelect");
+      var q = (document.getElementById("workerSearch").value || "").trim().toLowerCase();
+      var prev = sel.value;
+      var filtered = allWorkers.filter(function (w) {
+        return !q || w.name.toLowerCase().indexOf(q) !== -1 || w.id.toLowerCase().indexOf(q) !== -1;
+      });
+      sel.innerHTML = '<option value="">-- Select Labour (' + filtered.length + ') --</option>' +
+        filtered.map(function (w) {
+          var tag = w.outTime ? " [IN+OUT]" : (w.inTime ? " [IN]" : "");
+          return '<option value="' + w.id + '">' + w.name + ' (' + w.type + ')' + tag + '</option>';
+        }).join("");
+      if (prev && filtered.some(function (w) { return w.id === prev; })) {
+        sel.value = prev;
+      }
+      onWorkerSelected();
+    }
+
+    function onWorkerSelected() {
+      var id = document.getElementById("workerSelect").value;
+      var box = document.getElementById("workerStatusBox");
+      var regWrap = document.getElementById("registeredPhotoWrap");
+      var regImg = document.getElementById("registeredPhoto");
+      var w = allWorkers.find(function (x) { return x.id === id; });
+      if (!w) {
+        box.innerHTML = "";
+        regWrap.style.display = "none";
+        updatePunchButtons();
+        return;
+      }
+      if (w.photo) {
+        regImg.src = w.photo;
+        regWrap.style.display = "block";
+      } else {
+        regWrap.style.display = "none";
+      }
+      if (w.inTime && w.outTime) {
+        box.innerHTML = "<b style='color:#059669;'>Today:</b> IN at <b>" + formatTime(w.inTime) + "</b> &bull; OUT at <b>" + formatTime(w.outTime) + "</b> (" + (w.shift || "") + ")";
+      } else if (w.inTime) {
+        box.innerHTML = "<b style='color:#2563eb;'>Today:</b> Checked IN at <b>" + formatTime(w.inTime) + "</b> (Pending Punch OUT)";
+      } else {
+        box.innerHTML = "<span style='color:#64748b;'>Today: Not checked in yet</span>";
+      }
+      updatePunchButtons();
+    }
+
+    function startSelfieCamera() {
+      var video = document.getElementById("selfieVideo");
+      var prev = document.getElementById("selfiePreview");
+      var snapBtn = document.getElementById("snapBtn");
+      var retakeBtn = document.getElementById("retakeBtn");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Camera is not supported in this browser.");
+        return;
+      }
+      stopSelfieCamera();
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false })
+        .then(function (stream) {
+          camStream = stream;
+          video.srcObject = stream;
+          video.style.display = "inline-block";
+          prev.style.display = "none";
+          snapBtn.style.display = "inline-block";
+          retakeBtn.style.display = "none";
+          selfieDataUrl = "";
+          updatePunchButtons();
+        })
+        .catch(function (err) {
+          alert("Camera access denied: " + (err && err.message ? err.message : "Error"));
+        });
+    }
+
+    function stopSelfieCamera() {
+      if (camStream) {
+        camStream.getTracks().forEach(function (t) { t.stop(); });
+        camStream = null;
+      }
+      document.getElementById("selfieVideo").style.display = "none";
+      document.getElementById("snapBtn").style.display = "none";
+    }
+
+    function captureSelfie() {
+      var video = document.getElementById("selfieVideo");
+      var canvas = document.getElementById("selfieCanvas");
+      var prev = document.getElementById("selfiePreview");
+      if (!video.videoWidth) return;
+      var maxDim = 320;
+      var scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      selfieDataUrl = canvas.toDataURL("image/jpeg", 0.78);
+      prev.src = selfieDataUrl;
+      prev.style.display = "inline-block";
+      document.getElementById("retakeBtn").style.display = "inline-block";
+      stopSelfieCamera();
+      updatePunchButtons();
+    }
+
+    function retakeSelfie() {
+      selfieDataUrl = "";
+      document.getElementById("selfiePreview").style.display = "none";
+      startSelfieCamera();
+    }
+
+    function updatePunchButtons() {
+      var id = document.getElementById("workerSelect").value;
+      var w = allWorkers.find(function (x) { return x.id === id; });
+      var ready = !!(w && insideRadius && selfieDataUrl);
+      document.getElementById("punchInBtn").disabled = !(ready && !w.inTime);
+      document.getElementById("punchOutBtn").disabled = !(ready && w.inTime && !w.outTime);
+    }
+
+    function submitPunch(kind) {
+      var id = document.getElementById("workerSelect").value;
+      var msg = document.getElementById("punchMsg");
+      if (!id || !selfieDataUrl) return;
+      var endpoint = (kind === "out") ? "/api/attendance/punch-out" : "/api/attendance/punch-in";
+      msg.style.color = "#2563eb";
+      msg.innerText = "Submitting...";
+
+      fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          labourId: id,
+          date: getTodayDate(),
+          lat: currentPos ? currentPos.lat : null,
+          lng: currentPos ? currentPos.lng : null,
+          photo: selfieDataUrl
+        })
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+          if (res.ok && res.data.ok) {
+            msg.style.color = "#059669";
+            msg.innerText = (kind === "out")
+              ? "✅ Punched OUT! Shift: " + res.data.shift + " (" + res.data.workedHrs + " hrs)"
+              : "✅ Punched IN successfully!";
+            selfieDataUrl = "";
+            document.getElementById("selfiePreview").style.display = "none";
+            document.getElementById("retakeBtn").style.display = "none";
+            loadCheckinData();
+          } else {
+            msg.style.color = "#dc2626";
+            msg.innerText = "❌ " + (res.data.error || "Failed to punch.");
+          }
+        })
+        .catch(function () {
+          msg.style.color = "#dc2626";
+          msg.innerText = "❌ Network error.";
+        });
+    }
+
+    loadCheckinData();
+  </script>
+</body>
+</html>

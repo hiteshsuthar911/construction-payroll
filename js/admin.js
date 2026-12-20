@@ -35,11 +35,17 @@ function initAdminPageData() {
   setElVal("transferMonth", month);
 
   try { refreshAllAdminViews(); } catch (e) { console.error(e); }
+  if (document.getElementById("siteName")) {
+    loadSiteConfig();
+  }
 
   syncFromBackend(function (status) {
     var statusEl = document.getElementById("dbStatus");
     if (statusEl) statusEl.innerText = status.label;
     try { refreshAllAdminViews(); } catch (e) { console.error(e); }
+  if (document.getElementById("siteName")) {
+    loadSiteConfig();
+  }
   });
 }
 
@@ -108,6 +114,69 @@ function loadPresetLabours() {
   var count = importAllPresetLabours();
   refreshAllAdminViews();
   showNotification("Loaded " + count + " labours successfully!", "success");
+}
+
+// ─── SITE GPS & RADIUS CONFIG ─────────────────────────────────────────────────
+function loadSiteConfig() {
+  fetch(API_BASE + "/site-config")
+    .then(function (r) { return r.json(); })
+    .then(function (cfg) {
+      if (!cfg) return;
+      setElVal("siteName", cfg.siteName || "MTS DECOR Construction Site");
+      setElVal("siteRadius", cfg.radiusMeters || 150);
+      setElVal("siteLat", (cfg.latitude !== null && cfg.latitude !== undefined) ? cfg.latitude : "");
+      setElVal("siteLng", (cfg.longitude !== null && cfg.longitude !== undefined) ? cfg.longitude : "");
+      var reqEl = document.getElementById("siteRequireLoc");
+      if (reqEl) reqEl.checked = cfg.requireLocation !== false;
+    })
+    .catch(function () {});
+}
+
+function useCurrentSiteLocation() {
+  var msg = document.getElementById("siteConfigMsg");
+  if (!navigator.geolocation) {
+    showMsg(msg, "Geolocation is not supported in this browser.", "red");
+    return;
+  }
+  showMsg(msg, "Fetching current GPS coordinates...", "#2563eb");
+  navigator.geolocation.getCurrentPosition(
+    function (pos) {
+      setElVal("siteLat", pos.coords.latitude.toFixed(6));
+      setElVal("siteLng", pos.coords.longitude.toFixed(6));
+      showMsg(msg, "Location captured! Click 'Save Site Settings' to save.", "green");
+    },
+    function (err) {
+      showMsg(msg, "Could not get location: " + (err && err.message ? err.message : "Permission denied"), "red");
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+function saveSiteConfig() {
+  var msg = document.getElementById("siteConfigMsg");
+  var payload = {
+    siteName: (document.getElementById("siteName").value || "").trim(),
+    radiusMeters: Number(document.getElementById("siteRadius").value) || 150,
+    latitude: document.getElementById("siteLat").value.trim(),
+    longitude: document.getElementById("siteLng").value.trim(),
+    requireLocation: !!document.getElementById("siteRequireLoc").checked
+  };
+  fetch(API_BASE + "/site-config", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (res && !res.error) {
+        showMsg(msg, "SUCCESS: Site GPS & radius settings saved!", "green");
+      } else {
+        showMsg(msg, "ERROR: " + (res && res.error ? res.error : "Save failed"), "red");
+      }
+    })
+    .catch(function () {
+      showMsg(msg, "ERROR: Could not save site settings.", "red");
+    });
 }
 
 window.addEventListener("DOMContentLoaded", function () {

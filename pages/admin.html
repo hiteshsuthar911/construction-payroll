@@ -126,14 +126,47 @@
     </table>
 
     <hr/>
+    <h3>&#128205; Site GPS Radius &amp; Live Selfie Check-In Settings</h3>
+    <table border="1" cellpadding="8" cellspacing="0">
+      <tr>
+        <td><label>Site Name:</label></td>
+        <td><input type="text" id="siteName" placeholder="e.g. MTS DECOR Site"/></td>
+        <td><label>Allowed Radius (meters):</label></td>
+        <td><input type="number" id="siteRadius" min="10" value="150"/></td>
+      </tr>
+      <tr>
+        <td><label>Site Latitude:</label></td>
+        <td><input type="number" id="siteLat" step="any" placeholder="e.g. 19.0760"/></td>
+        <td><label>Site Longitude:</label></td>
+        <td><input type="number" id="siteLng" step="any" placeholder="e.g. 72.8777"/></td>
+      </tr>
+      <tr>
+        <td><label>Enforce GPS Radius:</label></td>
+        <td colspan="3">
+          <label><input type="checkbox" id="siteRequireLoc" checked/> Require worker to be inside site GPS radius to Punch IN/OUT</label>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="4">
+          <button type="button" onclick="useCurrentSiteLocation()">&#128205; Use Current Location</button>
+          &nbsp;
+          <button type="button" onclick="saveSiteConfig()">&#10003; Save Site Settings</button>
+          &nbsp;
+          <a href="../checkin.html" target="_blank"><button type="button">&#128248; Open Selfie Check-In Portal</button></a>
+        </td>
+      </tr>
+    </table>
+    <p id="siteConfigMsg"></p>
+
+    <hr/>
     <p><small>&#9888; Syncs with MongoDB Atlas Cloud when online, with automatic localStorage fallback.</small></p>
 
   </div><!-- end adminDashboard -->
 
   <!-- Scripts -->
-  <script src="../js/storage.js?v=8"></script>
-  <script src="../js/seed_labours.js?v=8"></script>
-  <script src="../js/admin.js?v=8"></script>
+  <script src="../js/storage.js?v=18"></script>
+  <script src="../js/seed_labours.js?v=18"></script>
+  <script src="../js/admin.js?v=18"></script>
 
 </body>
 </html>

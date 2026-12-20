@@ -11,7 +11,21 @@ const attendanceSchema = new mongoose.Schema({
   otHours:     { type: Number, default: 0 },
   otWage:      { type: Number, default: 0 },
   wageEarned:  { type: Number, default: 0 },
-  note:        { type: String, default: "" }
+  note:        { type: String, default: "" },
+  inTime:      { type: String, default: "" },
+  outTime:     { type: String, default: "" },
+  inPhoto:     { type: String, default: "" },
+  outPhoto:    { type: String, default: "" },
+  inLocation:  {
+    lat:            { type: Number, default: null },
+    lng:            { type: Number, default: null },
+    distanceMeters: { type: Number, default: null }
+  },
+  outLocation: {
+    lat:            { type: Number, default: null },
+    lng:            { type: Number, default: null },
+    distanceMeters: { type: Number, default: null }
+  }
 });
 
 attendanceSchema.index({ date: 1, labourId: 1 }, { unique: true });

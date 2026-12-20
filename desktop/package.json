@@ -1,0 +1,39 @@
+{
+  "name": "mts-decor-payroll",
+  "productName": "MTS Decor Payroll",
+  "version": "1.0.0",
+  "description": "MTS Decor Construction Payroll & Hajzri Windows Desktop App",
+  "author": "Hitesh Suthar",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.mtsdecor.payroll",
+    "productName": "MTS Decor Payroll",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

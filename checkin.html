@@ -8,6 +8,7 @@
   <link rel="manifest" href="manifest.json"/>
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg"/>
   <link rel="stylesheet" href="css/basic.css?v=14"/>
+  <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
   <style>
     .checkin-wrap { max-width: 560px; margin: 0 auto; }
     .c-card {
@@ -92,6 +93,7 @@
     <div class="c-card" style="text-align:center;">
       <h3 style="margin-top:0; text-align:left;">2. Capture Live Selfie</h3>
       <p style="font-size:12.5px; color:#64748b; text-align:left; margin-top:0;">Live camera only (gallery upload disabled for attendance security).</p>
+      <div id="faceModelStatus" style="font-size:12.5px; color:#2563eb; margin-bottom:8px; text-align:left;">Loading face recognition models...</div>
 
       <div class="photo-row">
         <div id="registeredPhotoWrap" style="display:none; text-align:center;">
@@ -115,7 +117,8 @@
         <button type="button" id="punchInBtn" class="btn-in" onclick="submitPunch('in')" disabled>&#128994; PUNCH IN</button>
         <button type="button" id="punchOutBtn" class="btn-out" onclick="submitPunch('out')" disabled>&#128308; PUNCH OUT</button>
       </div>
-      <p id="punchMsg" style="margin:12px 0 0 0; font-weight:600; font-size:13.5px;"></p>
+      <p id="faceMatchStatus" style="margin:10px 0 0 0; font-weight:600; font-size:13px;"></p>
+      <p id="punchMsg" style="margin:8px 0 0 0; font-weight:600; font-size:13.5px;"></p>
     </div>
   </div>
 
@@ -126,6 +129,47 @@
     var insideRadius = false;
     var selfieDataUrl = "";
     var camStream = null;
+    var faceModelsLoaded = false;
+    var registeredDescriptor = null;
+    var faceMatched = false;
+
+    function initFaceModels() {
+      var st = document.getElementById("faceModelStatus");
+      if (typeof faceapi === "undefined") {
+        setTimeout(initFaceModels, 300);
+        return;
+      }
+      var MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/";
+      Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+      ]).then(function () {
+        faceModelsLoaded = true;
+        if (st) {
+          st.style.color = "#059669";
+          st.innerText = "✅ Face recognition ready";
+        }
+        onWorkerSelected();
+      }).catch(function () {
+        if (st) {
+          st.style.color = "#b45309";
+          st.innerText = "⚠️ Face model failed to load (manual photo check mode)";
+        }
+      });
+    }
+
+    function getFaceDescriptorFromImg(imgEl) {
+      if (!faceModelsLoaded || typeof faceapi === "undefined" || !imgEl || !imgEl.src) {
+        return Promise.resolve(null);
+      }
+      return faceapi
+        .detectSingleFace(imgEl, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.35 }))
+        .withFaceLandmarks()
+        .withFaceDescriptor()
+        .then(function (det) { return det ? det.descriptor : null; })
+        .catch(function () { return null; });
+    }
 
     function getTodayDate() {
       var d = new Date();
@@ -244,7 +288,20 @@
         updatePunchButtons();
         return;
       }
+      registeredDescriptor = null;
+      faceMatched = false;
+      var matchEl = document.getElementById("faceMatchStatus");
+      if (matchEl) matchEl.innerText = "";
+
       if (w.photo) {
+        regImg.onload = function () {
+          if (faceModelsLoaded) {
+            getFaceDescriptorFromImg(regImg).then(function (desc) {
+              registeredDescriptor = desc;
+              if (selfieDataUrl) verifySelfieMatch();
+            });
+          }
+        };
         regImg.src = w.photo;
         regWrap.style.display = "block";
       } else {
@@ -306,6 +363,9 @@
       canvas.height = Math.round(video.videoHeight * scale);
       canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
       selfieDataUrl = canvas.toDataURL("image/jpeg", 0.78);
+      prev.onload = function () {
+        verifySelfieMatch();
+      };
       prev.src = selfieDataUrl;
       prev.style.display = "inline-block";
       document.getElementById("retakeBtn").style.display = "inline-block";
@@ -313,8 +373,73 @@
       updatePunchButtons();
     }
 
+    function verifySelfieMatch() {
+      var id = document.getElementById("workerSelect").value;
+      var w = allWorkers.find(function (x) { return x.id === id; });
+      var matchEl = document.getElementById("faceMatchStatus");
+      var prev = document.getElementById("selfiePreview");
+
+      if (!w || !selfieDataUrl) {
+        faceMatched = false;
+        updatePunchButtons();
+        return;
+      }
+      if (!faceModelsLoaded) {
+        faceMatched = true;
+        if (matchEl) {
+          matchEl.style.color = "#b45309";
+          matchEl.innerText = "⚠️ Face model offline — selfie captured.";
+        }
+        updatePunchButtons();
+        return;
+      }
+      if (matchEl) {
+        matchEl.style.color = "#2563eb";
+        matchEl.innerText = "Verifying face...";
+      }
+      getFaceDescriptorFromImg(prev).then(function (selfieDesc) {
+        if (!selfieDesc) {
+          faceMatched = false;
+          if (matchEl) {
+            matchEl.style.color = "#dc2626";
+            matchEl.innerText = "❌ No face detected in selfie. Look straight at camera and Retake.";
+          }
+          updatePunchButtons();
+          return;
+        }
+        if (!w.photo || !registeredDescriptor) {
+          faceMatched = true;
+          if (matchEl) {
+            matchEl.style.color = "#059669";
+            matchEl.innerText = "✅ Face detected (no registered profile photo to compare).";
+          }
+          updatePunchButtons();
+          return;
+        }
+        var dist = faceapi.euclideanDistance(registeredDescriptor, selfieDesc);
+        var scorePct = Math.max(0, Math.min(100, Math.round((1 - dist) * 100)));
+        if (dist < 0.6) {
+          faceMatched = true;
+          if (matchEl) {
+            matchEl.style.color = "#059669";
+            matchEl.innerText = "✅ Face Matched! (" + scorePct + "% match)";
+          }
+        } else {
+          faceMatched = false;
+          if (matchEl) {
+            matchEl.style.color = "#dc2626";
+            matchEl.innerText = "❌ Face did NOT match registered photo (" + scorePct + "%). Retake or check selected name.";
+          }
+        }
+        updatePunchButtons();
+      });
+    }
+
     function retakeSelfie() {
       selfieDataUrl = "";
+      faceMatched = false;
+      var matchEl = document.getElementById("faceMatchStatus");
+      if (matchEl) matchEl.innerText = "";
       document.getElementById("selfiePreview").style.display = "none";
       startSelfieCamera();
     }
@@ -322,7 +447,7 @@
     function updatePunchButtons() {
       var id = document.getElementById("workerSelect").value;
       var w = allWorkers.find(function (x) { return x.id === id; });
-      var ready = !!(w && insideRadius && selfieDataUrl);
+      var ready = !!(w && insideRadius && selfieDataUrl && faceMatched);
       document.getElementById("punchInBtn").disabled = !(ready && !w.inTime);
       document.getElementById("punchOutBtn").disabled = !(ready && w.inTime && !w.outTime);
     }
@@ -357,6 +482,7 @@
             document.getElementById("selfiePreview").style.display = "none";
             document.getElementById("retakeBtn").style.display = "none";
             loadCheckinData();
+    initFaceModels();
           } else {
             msg.style.color = "#dc2626";
             msg.innerText = "❌ " + (res.data.error || "Failed to punch.");
@@ -369,6 +495,7 @@
     }
 
     loadCheckinData();
+    initFaceModels();
   </script>
 </body>
 </html>

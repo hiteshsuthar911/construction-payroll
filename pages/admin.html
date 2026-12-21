@@ -8,7 +8,7 @@
   <title>Admin Portal - Construction Payroll</title>
   <link rel="manifest" href="../manifest.json"/>
   <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
-  <link rel="stylesheet" href="../css/basic.css?v=14"/>
+  <link rel="stylesheet" href="../css/basic.css?v=19"/>
 </head>
 <body>
 
@@ -48,82 +48,177 @@
   <!-- ============ DASHBOARD ============ -->
   <div id="adminDashboard" style="display:none;">
 
-    <h2>Welcome, Admin &nbsp; <button onclick="adminLogout()">Logout</button> &nbsp; <button onclick="loadPresetLabours()">&#128229; Load All 52 Labours</button> &nbsp; <button onclick="resetAllSystemData()">&#9888; Reset All Data</button></h2>
-    <p><b>Database Status:</b> <span id="dbStatus">Checking...</span></p>
-    <hr/>
-
-    <!-- Admin Navigation -->
-    <p>
-      <a href="admin.html"><button><b>&#128202; Dashboard</b></button></a>
-      <a href="admin-add-labour.html"><button>&#10133; Add New Labour</button></a>
-      <a href="admin-labours.html"><button>&#128101; All Registered Labours</button></a>
-      <a href="admin-transfers.html"><button>&#127974; Bank &amp; UPI Transfers</button></a>
-      <a href="admin-transfer-history.html"><button>&#128220; Transfer History</button></a>
-      <a href="admin-wage-summary.html"><button>&#128184; Monthly Wage Summary</button></a>
-      <a href="admin-advances.html"><button>&#128178; Add / View Advances</button></a>
-    </p>
-    <hr/>
+    <nav class="portal-navbar">
+      <div class="nav-top">
+        <div class="nav-brand">
+          <span class="nav-brand-title">&#128274; Admin Portal</span>
+          <span class="nav-db-pill" id="dbStatus">Checking...</span>
+        </div>
+        <div class="nav-actions">
+          <button type="button" class="nav-item" onclick="loadPresetLabours()">&#128229; Load 52 Labours</button>
+          <button type="button" class="nav-item" onclick="resetAllSystemData()">&#9888; Reset Data</button>
+          <a href="../index.html" class="nav-item">&#8592; Home</a>
+          <button type="button" class="nav-item nav-logout" onclick="adminLogout()">Logout</button>
+        </div>
+      </div>
+      <div class="nav-links">
+        <a href="admin.html" class="nav-item active">&#128202; Dashboard</a>
+        <a href="admin-add-labour.html" class="nav-item">&#10133; Add New Labour</a>
+        <a href="admin-labours.html" class="nav-item">&#128101; All Registered Labours</a>
+        <a href="admin-transfers.html" class="nav-item">&#127974; Bank &amp; UPI Transfers</a>
+        <a href="admin-transfer-history.html" class="nav-item">&#128220; Transfer History</a>
+        <a href="admin-wage-summary.html" class="nav-item">&#128184; Monthly Wage Summary</a>
+        <a href="admin-advances.html" class="nav-item">&#128178; Add / View Advances</a>
+        <a href="admin-challans.html" class="nav-item">&#129534; Challans</a>
+      </div>
+    </nav>
 
 
     <!-- Overview KPI Cards -->
-    <h3>&#128202; Overview</h3>
+    <h3>&#128202; Workforce &amp; Payroll Overview</h3>
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-icon kpi-green">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </div>
         <div class="kpi-body">
-          <div class="kpi-label">Total Labours</div>
+          <div class="kpi-label">Active Labours</div>
           <div class="kpi-value" id="totalLabours">0</div>
+          <div class="kpi-sub" id="subLabours">0 total registered</div>
         </div>
       </div>
 
       <div class="kpi-card">
         <div class="kpi-icon kpi-blue">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
         </div>
         <div class="kpi-body">
           <div class="kpi-label">Total Mistry</div>
           <div class="kpi-value" id="totalMistry">0</div>
+          <div class="kpi-sub" id="subMistry">Avg wage: &#8377;0</div>
         </div>
       </div>
 
       <div class="kpi-card">
         <div class="kpi-icon kpi-purple">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </div>
         <div class="kpi-body">
           <div class="kpi-label">Total Helpers</div>
           <div class="kpi-value" id="totalHelpers">0</div>
+          <div class="kpi-sub" id="subHelpers">Avg wage: &#8377;0</div>
         </div>
       </div>
 
       <div class="kpi-card">
         <div class="kpi-icon kpi-red">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
         </div>
         <div class="kpi-body">
-          <div class="kpi-label">Bank / UPI Paid</div>
+          <div class="kpi-label">Total Paid (All Time)</div>
           <div class="kpi-value">&#8377;<span id="totalTransferred">0</span></div>
+          <div class="kpi-sub" id="subPaid">0 payouts</div>
         </div>
       </div>
     </div>
 
-    <hr/>
+    <!-- Monthly Payroll & Today Attendance KPI Row -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:#0ea5e9;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <div class="kpi-body">
+          <div class="kpi-label">Today Present</div>
+          <div class="kpi-value" id="dashTodayPresent">0</div>
+          <div class="kpi-sub" id="dashTodayRate">0% attendance</div>
+        </div>
+      </div>
 
-    <h3>Select an Admin Section</h3>
-    <table border="1" cellpadding="12" cellspacing="0">
-      <tr>
-        <td><b>&#10133; Add New Labour</b><br/><small>Profile, 12-hr Wage, Bank &amp; UPI Details</small><br/><br/><a href="admin-add-labour.html"><button>Open Page</button></a></td>
-        <td><b>&#128101; All Registered Labours</b><br/><small>Search, Filter, Edit, Activate/Deactivate, Delete</small><br/><br/><a href="admin-labours.html"><button>Open Page</button></a></td>
-        <td><b>&#127974; Bank &amp; UPI Transfers</b><br/><small>Salary &amp; Wage Payouts with UTR</small><br/><br/><a href="admin-transfers.html"><button>Open Page</button></a></td>
-      </tr>
-      <tr>
-        <td><b>&#128220; Transfer History</b><br/><small>Filterable log of all Bank, UPI &amp; Cash payouts</small><br/><br/><a href="admin-transfer-history.html"><button>Open Page</button></a></td>
-        <td><b>&#128184; Monthly Wage Summary</b><br/><small>Monthly earned, advances &amp; net payable</small><br/><br/><a href="admin-wage-summary.html"><button>Open Page</button></a></td>
-        <td><b>&#128178; Add / View Advances</b><br/><small>Record &amp; inspect labour advances (kharcha)</small><br/><br/><a href="admin-advances.html"><button>Open Page</button></a></td>
-      </tr>
-    </table>
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:#10b981;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div class="kpi-body">
+          <div class="kpi-label">This Month Earned</div>
+          <div class="kpi-value">&#8377;<span id="dashMonthEarned">0</span></div>
+          <div class="kpi-sub" id="dashMonthLabel">Current month</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:#f59e0b;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        </div>
+        <div class="kpi-body">
+          <div class="kpi-label">Month Advances</div>
+          <div class="kpi-value">&#8377;<span id="dashMonthAdvances">0</span></div>
+          <div class="kpi-sub" id="dashMonthAdvCount">0 entries</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:#4f46e5;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div class="kpi-body">
+          <div class="kpi-label">Month Net Payable</div>
+          <div class="kpi-value">&#8377;<span id="dashNetPayable">0</span></div>
+          <div class="kpi-sub">Earned - Advances - Paid</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detailed Analytics & Recent Activity -->
+    <div class="dash-grid">
+      <div class="dash-panel">
+        <div class="dash-panel-head">
+          <h3>&#128197; Today's Attendance &amp; Workforce Readiness</h3>
+          <a href="supervisor.html" style="font-size:12.5px;">Open Hajzri &rarr;</a>
+        </div>
+        <div id="dashAttendanceBreakdown">Loading...</div>
+      </div>
+
+      <div class="dash-panel">
+        <div class="dash-panel-head">
+          <h3>&#128176; Recent Advances &amp; Payouts</h3>
+          <a href="admin-advances.html" style="font-size:12.5px;">+ Record Advance</a>
+        </div>
+        <div id="dashRecentActivity">Loading...</div>
+      </div>
+    </div>
+
+    <h3>&#9889; Quick Admin Actions</h3>
+    <div class="dash-actions-grid">
+      <div class="dash-action-card">
+        <div><b>&#10133; Add New Labour</b><small>Profile, Live Photo, 12-hr Wage, Bank &amp; UPI Details</small></div>
+        <a href="admin-add-labour.html"><button>Open Page &rarr;</button></a>
+      </div>
+      <div class="dash-action-card">
+        <div><b>&#128101; All Registered Labours</b><small>Search, Filter, In-Place Edit, Photo Profile, Delete</small></div>
+        <a href="admin-labours.html"><button>Open Page &rarr;</button></a>
+      </div>
+      <div class="dash-action-card">
+        <div><b>&#127974; Bank &amp; UPI Transfers</b><small>Salary &amp; Wage Payouts with UTR Reference</small></div>
+        <a href="admin-transfers.html"><button>Open Page &rarr;</button></a>
+      </div>
+      <div class="dash-action-card">
+        <div><b>&#128220; Transfer History</b><small>Filterable log of all Bank, UPI &amp; Cash payouts</small></div>
+        <a href="admin-transfer-history.html"><button>Open Page &rarr;</button></a>
+      </div>
+      <div class="dash-action-card">
+        <div><b>&#128184; Monthly Wage Summary</b><small>Monthly earned, advances &amp; net payable sheet</small></div>
+        <a href="admin-wage-summary.html"><button>Open Page &rarr;</button></a>
+      </div>
+      <div class="dash-action-card">
+        <div><b>&#128178; Add / View Advances</b><small>Record, edit, delete &amp; print labour advances</small></div>
+        <a href="admin-advances.html"><button>Open Page &rarr;</button></a>
+      </div>
+      <div class="dash-action-card">
+        <div><b>&#129534; Site Challans</b><small>Record, search, print &amp; manage delivery challans</small></div>
+        <a href="admin-challans.html"><button>Open Page &rarr;</button></a>
+      </div>
+    </div>
 
     <hr/>
     <h3>&#128205; Site GPS Radius &amp; Live Selfie Check-In Settings</h3>

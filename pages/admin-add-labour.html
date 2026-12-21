@@ -8,23 +8,32 @@
   <title>Add New Labour - Admin Portal</title>
   <link rel="manifest" href="../manifest.json"/>
   <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
-  <link rel="stylesheet" href="../css/basic.css?v=14"/>
+  <link rel="stylesheet" href="../css/basic.css?v=19"/>
 </head>
 <body>
 
-  <h1>&#10133; Add New Labour (Profile, Bank &amp; UPI Details)</h1>
-  <p><b>Database Status:</b> <span id="dbStatus">Checking...</span></p>
-  <p>
-    <a href="admin.html"><button>&#128202; Dashboard</button></a>
-    <a href="admin-add-labour.html"><button><b>&#10133; Add New Labour</b></button></a>
-    <a href="admin-labours.html"><button>&#128101; All Registered Labours</button></a>
-    <a href="admin-transfers.html"><button>&#127974; Bank &amp; UPI Transfers</button></a>
-    <a href="admin-transfer-history.html"><button>&#128220; Transfer History</button></a>
-    <a href="admin-wage-summary.html"><button>&#128184; Monthly Wage Summary</button></a>
-    <a href="admin-advances.html"><button>&#128178; Add / View Advances</button></a>
-    <button onclick="adminLogout()">Logout</button>
-  </p>
-  <hr/>
+  <nav class="portal-navbar">
+    <div class="nav-top">
+      <div class="nav-brand">
+        <span class="nav-brand-title">&#10133; Add New Labour</span>
+        <span class="nav-db-pill" id="dbStatus">Checking...</span>
+      </div>
+      <div class="nav-actions">
+        <a href="../index.html" class="nav-item">&#8592; Home</a>
+        <button type="button" class="nav-item nav-logout" onclick="adminLogout()">Logout</button>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="admin.html" class="nav-item">&#128202; Dashboard</a>
+      <a href="admin-add-labour.html" class="nav-item active">&#10133; Add New Labour</a>
+      <a href="admin-labours.html" class="nav-item">&#128101; All Registered Labours</a>
+      <a href="admin-transfers.html" class="nav-item">&#127974; Bank &amp; UPI Transfers</a>
+      <a href="admin-transfer-history.html" class="nav-item">&#128220; Transfer History</a>
+      <a href="admin-wage-summary.html" class="nav-item">&#128184; Monthly Wage Summary</a>
+      <a href="admin-advances.html" class="nav-item">&#128178; Add / View Advances</a>
+      <a href="admin-challans.html" class="nav-item">&#129534; Challans</a>
+    </div>
+  </nav>
 
   <table border="1" cellpadding="8" cellspacing="0">
     <tr><th colspan="4" align="left">1. Basic Profile</th></tr>
@@ -44,7 +53,7 @@
       <td><label>12-Hr Daily Wage (&#8377;): *</label></td>
       <td><input type="number" id="dailyWage" placeholder="e.g. 1200" min="0"/></td>
       <td><label>Mobile Number:</label></td>
-      <td><input type="text" id="mobileNo" placeholder="e.g. 9876543210" maxlength="10"/></td>
+      <td><input type="text" id="mobileNo" placeholder="+91 98765 43210"/></td>
     </tr>
     <tr>
       <td><label>Address:</label></td>
@@ -70,22 +79,10 @@
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
           <button type="button" onclick="document.getElementById('labourPhotoFile').click()">&#128248; Click Photo (This Device)</button>
           <button type="button" id="openCameraBtn" onclick="startLabourCamera()">&#127909; Open Webcam</button>
-          <button type="button" id="phoneCameraBtn" onclick="startPhoneCameraLink()">&#128241; Use Phone Camera (No Login)</button>
           <button type="button" id="capturePhotoBtn" onclick="captureLabourPhoto()" style="display:none; background:#10b981; border-color:#10b981; color:#fff;">&#128248; Capture Photo</button>
           <button type="button" id="stopCameraBtn" onclick="stopLabourCamera()" style="display:none;">&#9209; Close Camera</button>
           <button type="button" id="removePhotoBtn" onclick="removeLabourPhoto()" style="display:none;">&#128465; Remove Photo</button>
           <input type="file" id="labourPhotoFile" accept="image/*" capture="environment" onchange="onLabourPhotoFile(this)" style="display:none;"/>
-        </div>
-        <div id="phoneCameraBox" style="display:none; margin-top:10px; padding:12px; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc;">
-          <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-            <img id="phoneCameraQr" alt="QR Code" style="width:130px; height:130px; border:1px solid #e2e8f0; border-radius:8px; background:#fff;"/>
-            <div>
-              <p style="margin:0 0 6px 0; font-weight:600; color:#0f172a;">Scan QR or open this link on your phone (No Login):</p>
-              <a id="phoneCameraUrl" href="#" target="_blank" style="word-break:break-all; font-size:13px;"></a>
-              <p id="phoneCameraStatus" style="margin:8px 0 0 0; font-size:12.5px; color:#2563eb;">Waiting for photo from phone...</p>
-              <button type="button" onclick="stopPhoneCameraPoll()" style="margin-top:6px;">Close</button>
-            </div>
-          </div>
         </div>
         <div style="margin-top:8px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
           <video id="labourCameraVideo" autoplay playsinline style="display:none; width:170px; height:170px; object-fit:cover; border-radius:10px; border:1px solid #cbd5e1;"></video>

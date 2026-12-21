@@ -33,6 +33,10 @@ function showSupDashboard() {
       if (!hajzriDirty) {
         loadHajzri();
       }
+      var attPane = document.getElementById("tab_attendance");
+      if (attPane && attPane.style.display === "block") loadAttendanceSheet();
+      var sumPane = document.getElementById("tab_summary");
+      if (sumPane && sumPane.style.display === "block") loadMonthlySummary();
     } catch (e) { console.error(e); }
   });
 }
@@ -73,12 +77,36 @@ function showTab(name) {
   TABS.forEach(function (t) {
     var pane = document.getElementById("tab_" + t);
     if (pane) pane.style.display = (t === name) ? "block" : "none";
+    var navBtn = document.getElementById("nav_tab_" + t);
+    if (navBtn) {
+      if (t === name) navBtn.classList.add("active");
+      else navBtn.classList.remove("active");
+    }
   });
   if (name === "attendance") {
     var attMonth = document.getElementById("attMonth");
     if (attMonth && attMonth.value && getActiveLabours().length > 0) {
       loadAttendanceSheet();
     }
+    syncFromBackend(function () {
+      if (attMonth && attMonth.value && getActiveLabours().length > 0) {
+        loadAttendanceSheet();
+      }
+    });
+  } else if (name === "summary") {
+    var sumMonth = document.getElementById("sumMonth");
+    if (sumMonth && sumMonth.value && getActiveLabours().length > 0) {
+      loadMonthlySummary();
+    }
+    syncFromBackend(function () {
+      if (sumMonth && sumMonth.value && getActiveLabours().length > 0) {
+        loadMonthlySummary();
+      }
+    });
+  } else if (name === "wages") {
+    syncFromBackend(function () {
+      populateWageDropdown();
+    });
   }
 }
 
@@ -901,45 +929,151 @@ function printIndividualWageSlip(labourId, month) {
   var totalDays = daysInMonth(year, mon);
   var stats     = calcMonthStats(l.id, m, l.dailyWage);
   var advance   = calcMonthAdvance(l.id, m);
-  var net       = stats.gross - advance;
-  var hrRate    = getHourlyRate(l.dailyWage);
+  var rate8h    = Math.round(getEightHourRate(l.dailyWage) * 100) / 100;
+  var rate4h    = Math.round((getHourlyRate(l.dailyWage) * 4) * 100) / 100;
+  var hrRate    = Math.round(getHourlyRate(l.dailyWage) * 100) / 100;
+  var gross     = Math.round(stats.gross * 100) / 100;
+  var net       = Math.round((gross - advance) * 100) / 100;
+
+  var fullAmt    = Math.round(stats.present * rate8h * 100) / 100;
+  var halfAmt    = Math.round(stats.halfDay * rate4h * 100) / 100;
+  var oneHalfAmt = Math.round(stats.oneAndHalfDay * l.dailyWage * 100) / 100;
+  var otAmt      = Math.round(stats.otGross * 100) / 100;
+
+  var advList = getAdvances()
+    .filter(function (a) { return a.labourId === l.id && String(a.date || "").indexOf(m) === 0; })
+    .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+
+  var savedMiscList = getMiscExpenses()
+    .filter(function (x) { return x.labourId === l.id && String(x.date || "").indexOf(m) === 0; })
+    .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+  var savedMiscTotal = savedMiscList.reduce(function (s, x) { return s + (Number(x.amount) || 0); }, 0);
+  net = Math.round((gross + savedMiscTotal - advance) * 100) / 100;
+
+  var b = l.bankDetails || {};
+  var bankSummary = (b.bankName || b.accountNumber)
+    ? ((b.bankName || "-") + " | A/C: " + (b.accountNumber || "-") + " | IFSC: " + (b.ifscCode || "-"))
+    : "-";
+
+  function esc(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  var advRowsHtml = advList.length
+    ? advList.map(function (a, idx) {
+        return '<tr><td align="center">' + (idx + 1) + '</td><td>' + esc(a.date) + '</td><td>' + esc(a.paymentMode || "Cash") + '</td><td>' + esc(a.note || "-") + '</td><td align="right">&#8377;' + (Number(a.amount) || 0).toFixed(2) + '</td></tr>';
+      }).join("")
+    : '<tr><td colspan="5" align="center" style="color:#64748b;">No advances recorded in ' + esc(m) + '</td></tr>';
 
   var printWin = window.open("", "_blank");
   if (!printWin) { alert("Popup blocked! Please allow popups."); return; }
 
-  printWin.document.write('<!DOCTYPE html><html><head><title>Labour Wage Slip - ' + l.name + '</title></head><body>');
-  printWin.document.write('<h2>CONSTRUCTION SITE - LABOUR WAGE SLIP / HAJZRI PARCHI</h2>');
-  printWin.document.write('<table border="1" cellpadding="6" cellspacing="0" width="100%">');
-  printWin.document.write('<tr><td><b>Labour Name:</b></td><td>' + l.name + '</td><td><b>Labour ID:</b></td><td>' + l.id + '</td></tr>');
-  printWin.document.write('<tr><td><b>Category:</b></td><td>' + l.type + ' (Mason/Helper)</td><td><b>Mobile:</b></td><td>' + (l.mobile || "-") + '</td></tr>');
-  printWin.document.write('<tr><td><b>Daily Wage Rate (8 hrs):</b></td><td>&#8377;' + l.dailyWage + ' / day</td><td><b>Hourly Rate:</b></td><td>&#8377;' + hrRate + ' / hour</td></tr>');
-  printWin.document.write('<tr><td><b>Month:</b></td><td>' + m + '</td><td><b>Total Days in Month:</b></td><td>' + totalDays + '</td></tr>');
-  printWin.document.write('</table>');
+  printWin.document.write('<!DOCTYPE html><html><head><title>Labour Wage Slip - ' + esc(l.name) + '</title>');
+  printWin.document.write('<style>' +
+    '@page{size:A4 portrait;margin:10mm;}' +
+    '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+    'body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#111;margin:0;padding:10px;background:#fff;}' +
+    '.slip-box{max-width:780px;margin:0 auto;}' +
+    '.slip-head{border:2px solid #111;background:#f8fafc;padding:10px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}' +
+    '.slip-head h2{margin:0;font-size:15px;letter-spacing:0.3px;}' +
+    '.slip-head small{color:#475569;font-size:11px;}' +
+    'h3{margin:12px 0 5px 0;font-size:12.5px;text-transform:uppercase;letter-spacing:0.3px;border-bottom:1px solid #cbd5e1;padding-bottom:3px;}' +
+    'table{width:100%;border-collapse:collapse;margin-bottom:8px;}' +
+    'th,td{border:1px solid #334155;padding:5px 7px;font-size:11px;}' +
+    'th{background:#f1f5f9;text-align:left;font-weight:700;}' +
+    '.num{text-align:right;}' +
+    '.misc-input{width:100%;border:1px solid #cbd5e1;padding:3px 5px;font-size:11px;border-radius:3px;}' +
+    '.misc-amt{text-align:right;width:90px;}' +
+    '.summary-box{border:2px solid #111;background:#f8fafc;padding:8px 12px;margin-top:8px;}' +
+    '.sum-line{display:flex;justify-content:space-between;padding:3px 0;font-size:12px;}' +
+    '.sum-net{border-top:2px solid #111;margin-top:4px;padding-top:6px;font-size:14px;font-weight:800;}' +
+    '.sigs{display:flex;justify-content:space-between;margin-top:34px;font-size:11.5px;font-weight:700;}' +
+    '.toolbar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px;}' +
+    '.toolbar button{padding:7px 14px;border-radius:6px;border:1px solid #cbd5e1;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;}' +
+    '.toolbar button.sec{background:#fff;color:#111;}' +
+    '@media print{body{padding:0;}.toolbar{display:none;}.misc-input{border:none;padding:0;background:transparent;}}' +
+  '</style></head><body><div class="slip-box">');
 
-  printWin.document.write('<br/><h3>Attendance &amp; Earning Breakdown</h3>');
-  printWin.document.write('<table border="1" cellpadding="6" cellspacing="0" width="100%">');
-  printWin.document.write('<tr><th>Description</th><th>Count / Hours</th><th>Rate (&#8377;)</th><th>Amount (&#8377;)</th></tr>');
-  printWin.document.write('<tr><td>Full Days (8 hrs)</td><td>' + stats.present + ' days (' + (stats.present * 8) + ' hrs)</td><td>&#8377;' + l.dailyWage + '</td><td>&#8377;' + (stats.present * l.dailyWage) + '</td></tr>');
-  printWin.document.write('<tr><td>Half Days (4 hrs)</td><td>' + stats.halfDay + ' days (' + (stats.halfDay * 4) + ' hrs)</td><td>&#8377;' + Math.round(l.dailyWage * 0.5) + '</td><td>&#8377;' + Math.round(stats.halfDay * l.dailyWage * 0.5) + '</td></tr>');
-  printWin.document.write('<tr><td>1.5 Days (12 hrs)</td><td>' + stats.oneAndHalfDay + ' days (' + (stats.oneAndHalfDay * 12) + ' hrs)</td><td>&#8377;' + Math.round(l.dailyWage * 1.5) + '</td><td>&#8377;' + Math.round(stats.oneAndHalfDay * l.dailyWage * 1.5) + '</td></tr>');
-  printWin.document.write('<tr><td>Days Absent</td><td>' + stats.absent + ' days</td><td>-</td><td>&#8377;0</td></tr>');
-  printWin.document.write('<tr><td>Extra Overtime (OT)</td><td>' + stats.otHours + ' hours</td><td>&#8377;' + hrRate + '/hr</td><td>&#8377;' + stats.otGross + '</td></tr>');
-  printWin.document.write('<tr><td colspan="3"><b>Total Equivalent Days &amp; Hours:</b> ' + stats.totalDaysEquivalent + ' days (' + stats.totalHours + ' hrs) &mdash; <b>GROSS EARNINGS:</b></td><td><b>&#8377;' + stats.gross + '</b></td></tr>');
-  printWin.document.write('<tr><td colspan="3"><b>Less: Total Advance / Kharcha Paid:</b></td><td>-&#8377;' + advance + '</td></tr>');
-  printWin.document.write('<tr><td colspan="3"><h3>NET PAYABLE AMOUNT:</h3></td><td><h3>&#8377;' + net + '</h3></td></tr>');
-  printWin.document.write('</table>');
+  printWin.document.write('<div class="toolbar">' +
+    '<button type="button" onclick="window.print()">&#128438; Print / Save PDF</button>' +
+    '<button type="button" class="sec" onclick="window.close()">Close</button>' +
+  '</div>');
 
-  printWin.document.write('<br/><br/><br/>');
-  printWin.document.write('<table width="100%"><tr>');
-  printWin.document.write('<td><b>Labour Signature / Thumb:</b> ___________________</td>');
-  printWin.document.write('<td align="right"><b>Supervisor Signature:</b> ___________________</td>');
-  printWin.document.write('</tr></table>');
-  printWin.document.write('</body></html>');
+  printWin.document.write('<div class="slip-head">' +
+    '<div><h2>CONSTRUCTION SITE - LABOUR WAGE SLIP / HAJZRI PARCHI</h2><small>MTS DECOR &bull; Detailed Monthly Attendance, Advances &amp; Misc. Expenses Statement</small></div>' +
+    '<div style="text-align:right;"><b>Month:</b> ' + esc(m) + '<br/><small>Printed: ' + todayString() + '</small></div>' +
+  '</div>');
+
+  printWin.document.write('<table>' +
+    '<tr><td><b>Labour Name:</b></td><td><b>' + esc(l.name) + '</b></td><td><b>Labour ID:</b></td><td>' + esc(l.id) + '</td></tr>' +
+    '<tr><td><b>Category:</b></td><td>' + esc(l.type) + '</td><td><b>Mobile:</b></td><td>' + esc(l.mobile || "-") + '</td></tr>' +
+    '<tr><td><b>12-Hr Rate:</b></td><td>&#8377;' + l.dailyWage + ' / 12h</td><td><b>8-Hr / Hourly Rate:</b></td><td>&#8377;' + rate8h + ' (8h) &bull; &#8377;' + hrRate + '/hr</td></tr>' +
+    '<tr><td><b>Payment Mode:</b></td><td>' + esc(l.paymentMode || "Cash") + (l.upiId ? ' (' + esc(l.upiId) + ')' : '') + '</td><td><b>Bank Details:</b></td><td>' + esc(bankSummary) + '</td></tr>' +
+  '</table>');
+
+  printWin.document.write('<h3>1. Attendance &amp; Earning Breakdown (' + totalDays + ' Days in Month)</h3>');
+  printWin.document.write('<table>' +
+    '<thead><tr><th>Description</th><th>Count / Hours</th><th class="num">Rate (&#8377;)</th><th class="num">Amount (&#8377;)</th></tr></thead>' +
+    '<tbody>' +
+      '<tr><td>Full Days (8 hrs)</td><td>' + stats.present + ' days (' + (stats.present * 8) + ' hrs)</td><td class="num">&#8377;' + rate8h.toFixed(2) + '</td><td class="num">&#8377;' + fullAmt.toFixed(2) + '</td></tr>' +
+      '<tr><td>Half Days (4 hrs)</td><td>' + stats.halfDay + ' days (' + (stats.halfDay * 4) + ' hrs)</td><td class="num">&#8377;' + rate4h.toFixed(2) + '</td><td class="num">&#8377;' + halfAmt.toFixed(2) + '</td></tr>' +
+      '<tr><td>1.5 Days (12 hrs)</td><td>' + stats.oneAndHalfDay + ' days (' + (stats.oneAndHalfDay * 12) + ' hrs)</td><td class="num">&#8377;' + Number(l.dailyWage).toFixed(2) + '</td><td class="num">&#8377;' + oneHalfAmt.toFixed(2) + '</td></tr>' +
+      '<tr><td>Days Absent</td><td>' + stats.absent + ' days</td><td class="num">-</td><td class="num">&#8377;0.00</td></tr>' +
+      '<tr><td>Extra Overtime (OT)</td><td>' + stats.otHours + ' hours</td><td class="num">&#8377;' + hrRate.toFixed(2) + '/hr</td><td class="num">&#8377;' + otAmt.toFixed(2) + '</td></tr>' +
+    '</tbody>' +
+    '<tfoot><tr><th colspan="3">Total Equiv. Days: ' + stats.totalDaysEquivalent + ' days (' + stats.totalHours + ' hrs) &mdash; GROSS EARNINGS</th><th class="num">&#8377;' + gross.toFixed(2) + '</th></tr></tfoot>' +
+  '</table>');
+
+  printWin.document.write('<h3>2. Advances / Kharcha Taken (' + esc(m) + ')</h3>');
+  printWin.document.write('<table>' +
+    '<thead><tr><th style="width:36px;">Sr.</th><th>Date</th><th>Mode</th><th>Note</th><th class="num">Amount (&#8377;)</th></tr></thead>' +
+    '<tbody>' + advRowsHtml + '</tbody>' +
+    '<tfoot><tr><th colspan="4" class="num">Total Advances / Kharcha</th><th class="num">&#8377;' + advance.toFixed(2) + '</th></tr></tfoot>' +
+  '</table>');
+
+  var savedMiscRowsHtml = savedMiscList.map(function (x, idx) {
+    return '<tr><td align="center">' + (idx + 1) + '</td><td>' + esc(x.category) + ' <small>(' + esc(x.date) + ')</small></td><td>' + esc(x.note || "-") + '</td><td class="num"><input type="number" class="misc-input misc-amt" value="' + (Number(x.amount) || 0) + '" min="0" oninput="recalcSlip()"/></td></tr>';
+  }).join("");
+
+  var nextIdx = savedMiscList.length + 1;
+  printWin.document.write('<h3>3. Miscellaneous Expenses (Chai, Fare, Food, etc.)</h3>');
+  printWin.document.write('<table>' +
+    '<thead><tr><th style="width:36px;">Sr.</th><th>Expense Item</th><th>Remarks / Details</th><th style="width:95px;" class="num">Amount (&#8377;)</th></tr></thead>' +
+    '<tbody>' +
+      savedMiscRowsHtml +
+      '<tr><td align="center">' + nextIdx + '</td><td>Chai / Tea / Nashta</td><td><input type="text" class="misc-input" placeholder="e.g. Site chai / snacks"/></td><td class="num"><input type="number" class="misc-input misc-amt" value="0" min="0" oninput="recalcSlip()"/></td></tr>' +
+      '<tr><td align="center">' + (nextIdx + 1) + '</td><td>Travel / Auto / Bus Fare</td><td><input type="text" class="misc-input" placeholder="e.g. Site travel fare"/></td><td class="num"><input type="number" class="misc-input misc-amt" value="0" min="0" oninput="recalcSlip()"/></td></tr>' +
+    '</tbody>' +
+    '<tfoot><tr><th colspan="3" class="num">Total Miscellaneous Expenses (Add / Reimburse)</th><th class="num">&#8377;<span id="miscTotalSpan">' + savedMiscTotal.toFixed(2) + '</span></th></tr></tfoot>' +
+  '</table>');
+
+  printWin.document.write('<div class="summary-box">' +
+    '<div class="sum-line"><span>Gross Wage Earnings:</span><span>&#8377;' + gross.toFixed(2) + '</span></div>' +
+    '<div class="sum-line"><span>Add: Miscellaneous Expenses (Chai / Fare / Other):</span><span>+ &#8377;<span id="sumMiscSpan">' + savedMiscTotal.toFixed(2) + '</span></span></div>' +
+    '<div class="sum-line"><span>Less: Advances / Kharcha Paid:</span><span>- &#8377;' + advance.toFixed(2) + '</span></div>' +
+    '<div class="sum-line sum-net"><span>NET PAYABLE AMOUNT:</span><span>&#8377;<span id="sumNetSpan">' + net.toFixed(2) + '</span></span></div>' +
+  '</div>');
+
+  printWin.document.write('<div class="sigs">' +
+    '<span>Labour Signature / Thumb: _______________</span>' +
+    '<span>Supervisor Sign: _______________</span>' +
+    '<span>Admin / Incharge: _______________</span>' +
+  '</div>');
+
+  printWin.document.write('<script>' +
+    'var baseGross=' + gross + ', baseAdv=' + advance + ';' +
+    'function recalcSlip(){' +
+      'var misc=0;' +
+      'document.querySelectorAll(".misc-amt").forEach(function(el){misc+=Number(el.value)||0;});' +
+      'document.getElementById("miscTotalSpan").innerText=misc.toFixed(2);' +
+      'document.getElementById("sumMiscSpan").innerText=misc.toFixed(2);' +
+      'document.getElementById("sumNetSpan").innerText=(baseGross+misc-baseAdv).toFixed(2);' +
+    '}' +
+  '</script>');
+
+  printWin.document.write('</div></body></html>');
   printWin.document.close();
   printWin.focus();
-  setTimeout(function () {
-    printWin.print();
-  }, 300);
 }
 
 // ==============================================================================

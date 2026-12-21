@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#f4f6f9"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <title>Site Challans - Admin Portal</title>
+  <link rel="manifest" href="../manifest.json"/>
+  <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
+  <link rel="stylesheet" href="../css/basic.css?v=22"/>
+</head>
+<body>
+
+  <nav class="portal-navbar">
+    <div class="nav-top">
+      <div class="nav-brand">
+        <span class="nav-brand-title">&#129534; Site Challans</span>
+        <span class="nav-db-pill" id="dbStatus">Checking...</span>
+      </div>
+      <div class="nav-actions">
+        <a href="../index.html" class="nav-item">&#8592; Home</a>
+        <button type="button" class="nav-item nav-logout" onclick="adminLogout()">Logout</button>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="admin.html" class="nav-item">&#128202; Dashboard</a>
+      <a href="admin-add-labour.html" class="nav-item">&#10133; Add New Labour</a>
+      <a href="admin-labours.html" class="nav-item">&#128101; All Registered Labours</a>
+      <a href="admin-transfers.html" class="nav-item">&#127974; Bank &amp; UPI Transfers</a>
+      <a href="admin-transfer-history.html" class="nav-item">&#128220; Transfer History</a>
+      <a href="admin-wage-summary.html" class="nav-item">&#128184; Monthly Wage Summary</a>
+      <a href="admin-advances.html" class="nav-item">&#128178; Add / View Advances</a>
+      <a href="admin-challans.html" class="nav-item active">&#129534; Challans</a>
+    </div>
+  </nav>
+
+  <h3>Record Delivery / Site Challan</h3>
+  <table border="1" cellpadding="8" cellspacing="0">
+    <tr>
+      <td><label>Challan No: *</label></td>
+      <td><input type="text" id="challanNo" placeholder="e.g. CH-001"/></td>
+      <td><label>Date: *</label></td>
+      <td><input type="date" id="challanDate"/></td>
+    </tr>
+    <tr>
+      <td><label>Supplier / Party Name: *</label></td>
+      <td><input type="text" id="challanParty" placeholder="e.g. SHREE CEMENT SUPPLIERS"/></td>
+      <td><label>Vehicle No:</label></td>
+      <td><input type="text" id="challanVehicle" placeholder="e.g. MH02AB1234"/></td>
+    </tr>
+    <tr>
+      <td><label>Material / Item: *</label></td>
+      <td><input type="text" id="challanMaterial" placeholder="e.g. CEMENT / SAND / STEEL"/></td>
+      <td><label>Quantity / Unit:</label></td>
+      <td><input type="text" id="challanQty" placeholder="e.g. 50 Bags / 2 Brass"/></td>
+    </tr>
+    <tr>
+      <td><label>Amount (&#8377;):</label></td>
+      <td><input type="number" id="challanAmt" min="0" placeholder="e.g. 18500"/></td>
+      <td><label>Status:</label></td>
+      <td>
+        <select id="challanStatus">
+          <option value="Received">Received</option>
+          <option value="Verified">Verified</option>
+          <option value="Pending">Pending</option>
+        </select>
+      </td>
+    </tr>
+    <tr>
+      <td><label>Remarks / Note:</label></td>
+      <td colspan="3"><input type="text" id="challanNote" placeholder="Site location / driver / remarks"/></td>
+    </tr>
+    <tr>
+      <td><label>Challan Photo:</label></td>
+      <td colspan="3">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <button type="button" onclick="document.getElementById('labourPhotoFile').click()">&#128247; Upload / Camera Photo</button>
+          <button type="button" id="openCameraBtn" onclick="startLabourCamera()">&#127909; Open Webcam</button>
+          <button type="button" id="capturePhotoBtn" onclick="captureLabourPhoto()" style="display:none; background:#10b981; border-color:#10b981; color:#fff;">&#128248; Capture Photo</button>
+          <button type="button" id="stopCameraBtn" onclick="stopLabourCamera()" style="display:none;">&#9209; Close Camera</button>
+          <button type="button" id="removePhotoBtn" onclick="removeLabourPhoto()" style="display:none;">&#128465; Remove Photo</button>
+          <input type="file" id="labourPhotoFile" accept="image/*" onchange="onLabourPhotoFile(this)" style="display:none;"/>
+        </div>
+        <div style="margin-top:8px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <video id="labourCameraVideo" autoplay playsinline style="display:none; width:170px; height:170px; object-fit:cover; border-radius:10px; border:1px solid #cbd5e1;"></video>
+          <img id="labourPhotoPreview" alt="Challan Photo Preview" style="display:none; width:120px; height:120px; object-fit:cover; border-radius:10px; border:1px solid #cbd5e1;"/>
+          <canvas id="labourPhotoCanvas" style="display:none;"></canvas>
+          <input type="hidden" id="labourPhotoData"/>
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td colspan="4"><button type="button" onclick="addChallan()">&#10003; Save Challan</button></td>
+    </tr>
+  </table>
+  <p id="challanMsg"></p>
+
+  <hr/>
+  <h3>Recorded Challans</h3>
+  <table>
+    <tr>
+      <td><label><b>Month:</b></label></td>
+      <td><input type="month" id="challanFilterMonth" onchange="renderChallans()"/></td>
+      <td><label><b>Search:</b></label></td>
+      <td><input type="text" id="challanSearch" placeholder="Challan no, party, material..." oninput="renderChallans()"/></td>
+    </tr>
+  </table>
+  <div id="challanList"></div>
+
+  <script src="../js/storage.js?v=22"></script>
+  <script src="../js/seed_labours.js?v=22"></script>
+  <script src="../js/admin.js?v=22"></script>
+</body>
+</html>

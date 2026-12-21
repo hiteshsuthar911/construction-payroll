@@ -8,23 +8,32 @@
   <title>Add / View Advances - Admin Portal</title>
   <link rel="manifest" href="../manifest.json"/>
   <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
-  <link rel="stylesheet" href="../css/basic.css?v=14"/>
+  <link rel="stylesheet" href="../css/basic.css?v=19"/>
 </head>
 <body>
 
-  <h1>&#128178; Add / View Advances</h1>
-  <p><b>Database Status:</b> <span id="dbStatus">Checking...</span></p>
-  <p>
-    <a href="admin.html"><button>&#128202; Dashboard</button></a>
-    <a href="admin-add-labour.html"><button>&#10133; Add New Labour</button></a>
-    <a href="admin-labours.html"><button>&#128101; All Registered Labours</button></a>
-    <a href="admin-transfers.html"><button>&#127974; Bank &amp; UPI Transfers</button></a>
-    <a href="admin-transfer-history.html"><button>&#128220; Transfer History</button></a>
-    <a href="admin-wage-summary.html"><button>&#128184; Monthly Wage Summary</button></a>
-    <a href="admin-advances.html"><button><b>&#128178; Add / View Advances</b></button></a>
-    <button onclick="adminLogout()">Logout</button>
-  </p>
-  <hr/>
+  <nav class="portal-navbar">
+    <div class="nav-top">
+      <div class="nav-brand">
+        <span class="nav-brand-title">&#128178; Add / View Advances</span>
+        <span class="nav-db-pill" id="dbStatus">Checking...</span>
+      </div>
+      <div class="nav-actions">
+        <a href="../index.html" class="nav-item">&#8592; Home</a>
+        <button type="button" class="nav-item nav-logout" onclick="adminLogout()">Logout</button>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="admin.html" class="nav-item">&#128202; Dashboard</a>
+      <a href="admin-add-labour.html" class="nav-item">&#10133; Add New Labour</a>
+      <a href="admin-labours.html" class="nav-item">&#128101; All Registered Labours</a>
+      <a href="admin-transfers.html" class="nav-item">&#127974; Bank &amp; UPI Transfers</a>
+      <a href="admin-transfer-history.html" class="nav-item">&#128220; Transfer History</a>
+      <a href="admin-wage-summary.html" class="nav-item">&#128184; Monthly Wage Summary</a>
+      <a href="admin-advances.html" class="nav-item active">&#128178; Add / View Advances</a>
+      <a href="admin-challans.html" class="nav-item">&#129534; Challans</a>
+    </div>
+  </nav>
 
   <h3>Record New Advance</h3>
   <table border="1" cellpadding="8" cellspacing="0">
@@ -68,9 +77,82 @@
   </table>
   <div id="advanceList"></div>
 
-  <script src="../js/storage.js?v=16"></script>
-  <script src="../js/seed_labours.js?v=16"></script>
-  <script src="../js/admin.js?v=16"></script>
+  <div id="editAdvanceSection" style="display:none; margin-top:18px;">
+    <h3>&#9998; Edit Advance</h3>
+    <input type="hidden" id="editAdvanceId"/>
+    <table border="1" cellpadding="8" cellspacing="0">
+      <tr><td><label>Amount (&#8377;):</label></td><td><input type="number" id="editAdvanceAmt" min="0"/></td></tr>
+      <tr><td><label>Date:</label></td><td><input type="date" id="editAdvanceDate"/></td></tr>
+      <tr>
+        <td><label>Payment Mode:</label></td>
+        <td>
+          <select id="editAdvanceMode">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+          </select>
+        </td>
+      </tr>
+      <tr><td><label>UTR / Ref No:</label></td><td><input type="text" id="editAdvanceUtr" placeholder="Optional for UPI/Bank"/></td></tr>
+      <tr><td><label>Note:</label></td><td><input type="text" id="editAdvanceNote" placeholder="Reason / note"/></td></tr>
+      <tr>
+        <td colspan="2">
+          <button type="button" onclick="saveEditAdvance()">&#10003; Update Advance</button>
+          &nbsp;
+          <button type="button" onclick="cancelEditAdvance()">&#10005; Cancel</button>
+        </td>
+      </tr>
+    </table>
+    <p id="editAdvanceMsg"></p>
+  </div>
+
+  <hr/>
+  <h3>&#9749; Miscellaneous Expenses (Chai, Fare, Food, etc.)</h3>
+  <table border="1" cellpadding="8" cellspacing="0">
+    <tr>
+      <td><label>Labour / Company:</label></td>
+      <td><select id="miscLabour"><option value="COMPANY">Company / Site Expense (General)</option></select></td>
+      <td><label>Category:</label></td>
+      <td>
+        <select id="miscCategory">
+          <option value="Machine Repairing / Maintenance">Machine Repairing / Maintenance</option>
+          <option value="Chai / Tea / Nashta">Chai / Tea / Nashta</option>
+          <option value="Travel / Auto / Bus Fare">Travel / Auto / Bus Fare</option>
+          <option value="Food / Meal">Food / Meal</option>
+          <option value="Site Material / Hardware">Site Material / Hardware</option>
+          <option value="Tools / Material">Tools / Material</option>
+          <option value="Other">Other</option>
+        </select>
+      </td>
+    </tr>
+    <tr>
+      <td><label>Amount (&#8377;):</label></td>
+      <td><input type="number" id="miscAmt" min="0" placeholder="e.g. 50"/></td>
+      <td><label>Date:</label></td>
+      <td><input type="date" id="miscDate"/></td>
+    </tr>
+    <tr>
+      <td><label>Remarks / Note:</label></td>
+      <td colspan="3"><input type="text" id="miscNote" placeholder="e.g. Morning chai, auto fare to site"/></td>
+    </tr>
+    <tr>
+      <td colspan="4"><button type="button" onclick="addMiscExpense()">&#10003; Save Misc Expense</button></td>
+    </tr>
+  </table>
+  <p id="miscMsg"></p>
+
+  <h4>Recorded Miscellaneous Expenses</h4>
+  <table>
+    <tr>
+      <td><label><b>Filter Month:</b></label></td>
+      <td><input type="month" id="miscFilterMonth" onchange="renderMiscExpenses()"/></td>
+    </tr>
+  </table>
+  <div id="miscExpenseList"></div>
+
+  <script src="../js/storage.js?v=21"></script>
+  <script src="../js/seed_labours.js?v=21"></script>
+  <script src="../js/admin.js?v=21"></script>
 
 </body>
 </html>

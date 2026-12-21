@@ -8,7 +8,7 @@
   <title>Supervisor Portal - Construction Payroll</title>
   <link rel="manifest" href="../manifest.json"/>
   <link rel="icon" type="image/svg+xml" href="../icons/icon.svg"/>
-  <link rel="stylesheet" href="../css/basic.css?v=14"/>
+  <link rel="stylesheet" href="../css/basic.css?v=19"/>
 </head>
 <body>
 
@@ -48,19 +48,23 @@
   <!-- ============ DASHBOARD ============ -->
   <div id="supDashboard" style="display:none;">
 
-    <h2>Welcome, Supervisor &nbsp; <button onclick="supLogout()">Logout</button></h2>
-    <hr/>
-
-    <!-- Navigation Tab Buttons -->
-    <button onclick="showTab('hajzri')">&#128204; Daily Hajzri</button>
-    &nbsp;
-    <button onclick="showTab('attendance')">&#128197; Attendance Sheet</button>
-    &nbsp;
-    <button onclick="showTab('wages')">&#128184; Wage Report</button>
-    &nbsp;
-    <button onclick="showTab('summary')">&#128202; Monthly Summary</button>
-
-    <hr/>
+    <nav class="portal-navbar nav-supervisor">
+      <div class="nav-top">
+        <div class="nav-brand">
+          <span class="nav-brand-title">&#128203; Supervisor Portal</span>
+        </div>
+        <div class="nav-actions">
+          <a href="../index.html" class="nav-item">&#8592; Home</a>
+          <button type="button" class="nav-item nav-logout" onclick="supLogout()">Logout</button>
+        </div>
+      </div>
+      <div class="nav-links">
+        <button type="button" id="nav_tab_hajzri" class="nav-item active" onclick="showTab('hajzri')">&#128204; Daily Hajzri</button>
+        <button type="button" id="nav_tab_attendance" class="nav-item" onclick="showTab('attendance')">&#128197; Attendance Sheet</button>
+        <button type="button" id="nav_tab_wages" class="nav-item" onclick="showTab('wages')">&#128184; Wage Report</button>
+        <button type="button" id="nav_tab_summary" class="nav-item" onclick="showTab('summary')">&#128202; Monthly Summary</button>
+      </div>
+    </nav>
 
     <!-- ======================================================== -->
     <!-- ===== TAB 1: DAILY HAJZRI ============================= -->
@@ -423,9 +427,9 @@
   </div><!-- end supDashboard -->
 
   <!-- Scripts -->
-  <script src="../js/storage.js?v=12"></script>
-  <script src="../js/seed_labours.js?v=12"></script>
-  <script src="../js/supervisor.js?v=12"></script>
+  <script src="../js/storage.js?v=21"></script>
+  <script src="../js/seed_labours.js?v=21"></script>
+  <script src="../js/supervisor.js?v=21"></script>
 
 </body>
 </html>

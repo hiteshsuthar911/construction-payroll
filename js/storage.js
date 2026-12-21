@@ -45,6 +45,301 @@ function showNotification(message, type) {
   }, 3500);
 }
 
+// ─── MOBILE RIGHT-SLIDE NAVBAR DRAWER ─────────────────────────────────────────
+
+function initMobileNavDrawer() {
+  var navbars = document.querySelectorAll(".portal-navbar");
+  if (!navbars.length) return;
+
+  navbars.forEach(function (nav) {
+    if (nav.getAttribute("data-drawer-init")) return;
+    nav.setAttribute("data-drawer-init", "1");
+
+    var navTop = nav.querySelector(".nav-top");
+    var navLinks = nav.querySelector(".nav-links");
+    var navActions = nav.querySelector(".nav-actions");
+    if (!navTop || !navLinks) return;
+
+    // 1. Add hamburger toggle button on the right of .nav-top
+    var toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "nav-menu-toggle";
+    toggleBtn.setAttribute("aria-label", "Open navigation menu");
+    toggleBtn.innerHTML = "&#9776; Menu";
+    navTop.appendChild(toggleBtn);
+
+    // 2. Create backdrop
+    var backdrop = document.createElement("div");
+    backdrop.className = "nav-drawer-backdrop";
+    nav.appendChild(backdrop);
+
+    // 3. Create right-side drawer and move .nav-links into it
+    var drawer = document.createElement("div");
+    drawer.className = "nav-drawer";
+
+    var header = document.createElement("div");
+    header.className = "nav-drawer-header";
+    var titleSpan = document.createElement("span");
+    var brandTitle = nav.querySelector(".nav-brand-title");
+    titleSpan.innerText = brandTitle ? brandTitle.innerText : "Menu";
+    var closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "nav-drawer-close";
+    closeBtn.setAttribute("aria-label", "Close navigation menu");
+    closeBtn.innerHTML = "&times;";
+    header.appendChild(titleSpan);
+    header.appendChild(closeBtn);
+    drawer.appendChild(header);
+
+    navLinks.parentNode.insertBefore(drawer, navLinks);
+    drawer.appendChild(navLinks);
+
+    // 4. Mirror .nav-actions (Home, Logout, etc.) inside drawer footer for mobile
+    if (navActions) {
+      var footer = document.createElement("div");
+      footer.className = "nav-drawer-footer";
+      Array.prototype.forEach.call(navActions.children, function (child) {
+        var clone = child.cloneNode(true);
+        clone.addEventListener("click", function () {
+          nav.classList.remove("drawer-open");
+        });
+        footer.appendChild(clone);
+      });
+      drawer.appendChild(footer);
+    }
+
+    function openDrawer() { nav.classList.add("drawer-open"); }
+    function closeDrawer() { nav.classList.remove("drawer-open"); }
+
+    toggleBtn.addEventListener("click", openDrawer);
+    closeBtn.addEventListener("click", closeDrawer);
+    backdrop.addEventListener("click", closeDrawer);
+
+    navLinks.querySelectorAll(".nav-item").forEach(function (item) {
+      item.addEventListener("click", closeDrawer);
+    });
+  });
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initMobileNavDrawer);
+  } else {
+    initMobileNavDrawer();
+  }
+}
+
+// ─── SMART INPUT FORMATTING (PHONE +91, AADHAR 4-DIGIT, UPPERCASE BANK) ──────
+
+function formatIndianMobile(val) {
+  var raw = String(val || "").trim();
+  if (raw.indexOf("+91") === 0) {
+    raw = raw.slice(3);
+  }
+  var d = raw.replace(/\D/g, "");
+  if (d.length === 12 && d.indexOf("91") === 0) {
+    d = d.slice(2);
+  }
+  d = d.slice(0, 10);
+  if (!d) return "";
+  if (d.length <= 5) return "+91 " + d;
+  return "+91 " + d.slice(0, 5) + " " + d.slice(5);
+}
+
+function formatAadharNumber(val) {
+  var d = String(val || "").replace(/\D/g, "").slice(0, 12);
+  return d.replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+
+function initSmartFormFormatting() {
+  ["mobileNo", "editMobile"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.removeAttribute("maxlength");
+    el.setAttribute("placeholder", "+91 98765 43210");
+    el.addEventListener("input", function () {
+      el.value = formatIndianMobile(el.value);
+    });
+  });
+
+  ["aadharNo", "editAadhar"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.setAttribute("maxlength", "14");
+    el.setAttribute("placeholder", "1234 5678 9012");
+    el.addEventListener("input", function () {
+      el.value = formatAadharNumber(el.value);
+    });
+  });
+
+  [
+    "labourName", "editName", "labourAddress", "editAddress",
+    "bankHolderName", "bankName", "bankAccountNo", "bankIfsc", "bankBranch",
+    "editBankHolder", "editBankName", "editBankAccount", "editBankIfsc", "editBankBranch",
+    "advanceUtr", "editAdvanceUtr", "transferUtr",
+    "challanNo", "challanParty", "challanVehicle", "challanMaterial"
+  ].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.style.textTransform = "uppercase";
+    el.addEventListener("input", function () {
+      var pos = el.selectionStart;
+      el.value = el.value.toUpperCase();
+      if (typeof pos === "number") {
+        try { el.setSelectionRange(pos, pos); } catch (e) {}
+      }
+    });
+  });
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSmartFormFormatting);
+  } else {
+    initSmartFormFormatting();
+  }
+}
+
+// ─── SEARCHABLE SELECT DROPDOWNS ──────────────────────────────────────────────
+
+function enhanceSelectWithSearch(sel) {
+  if (!sel || sel.getAttribute("data-ss-init")) return;
+  if (sel.closest && sel.closest("#hajzriBody")) return;
+  sel.setAttribute("data-ss-init", "1");
+
+  var nativeDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+
+  var wrap = document.createElement("div");
+  wrap.className = "ss-wrap";
+
+  var control = document.createElement("button");
+  control.type = "button";
+  control.className = "ss-control";
+  var labelSpan = document.createElement("span");
+  labelSpan.className = "ss-label";
+  var arrowSpan = document.createElement("span");
+  arrowSpan.className = "ss-arrow";
+  arrowSpan.innerHTML = "&#9662;";
+  control.appendChild(labelSpan);
+  control.appendChild(arrowSpan);
+
+  var menu = document.createElement("div");
+  menu.className = "ss-menu";
+
+  var searchInput = document.createElement("input");
+  searchInput.type = "text";
+  searchInput.className = "ss-search";
+  searchInput.placeholder = "Type to search...";
+
+  var listEl = document.createElement("div");
+  listEl.className = "ss-list";
+
+  menu.appendChild(searchInput);
+  menu.appendChild(listEl);
+  wrap.appendChild(control);
+  wrap.appendChild(menu);
+
+  sel.style.display = "none";
+  sel.parentNode.insertBefore(wrap, sel.nextSibling);
+
+  function syncLabel() {
+    var opt = sel.options[sel.selectedIndex];
+    labelSpan.innerText = opt ? opt.text : "-- Select --";
+  }
+
+  function renderOptions() {
+    var q = (searchInput.value || "").trim().toLowerCase();
+    var currentVal = nativeDesc.get.call(sel);
+    listEl.innerHTML = "";
+    var count = 0;
+
+    Array.prototype.forEach.call(sel.options, function (opt) {
+      if (q && opt.text.toLowerCase().indexOf(q) === -1) return;
+      count++;
+      var item = document.createElement("div");
+      item.className = "ss-option" + (opt.value === currentVal ? " selected" : "");
+      item.innerText = opt.text;
+      item.addEventListener("click", function (e) {
+        e.stopPropagation();
+        nativeDesc.set.call(sel, opt.value);
+        syncLabel();
+        wrap.classList.remove("open");
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      listEl.appendChild(item);
+    });
+
+    if (count === 0) {
+      var empty = document.createElement("div");
+      empty.className = "ss-empty";
+      empty.innerText = "No matching option";
+      listEl.appendChild(empty);
+    }
+  }
+
+  Object.defineProperty(sel, "value", {
+    configurable: true,
+    get: function () { return nativeDesc.get.call(sel); },
+    set: function (v) {
+      nativeDesc.set.call(sel, v);
+      syncLabel();
+    }
+  });
+
+  control.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var isOpen = wrap.classList.contains("open");
+    document.querySelectorAll(".ss-wrap.open").forEach(function (w) {
+      w.classList.remove("open");
+    });
+    if (!isOpen) {
+      searchInput.value = "";
+      renderOptions();
+      wrap.classList.add("open");
+      setTimeout(function () { searchInput.focus(); }, 10);
+    }
+  });
+
+  searchInput.addEventListener("input", renderOptions);
+  searchInput.addEventListener("click", function (e) { e.stopPropagation(); });
+  searchInput.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      wrap.classList.remove("open");
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      var firstOpt = listEl.querySelector(".ss-option");
+      if (firstOpt) firstOpt.click();
+    }
+  });
+
+  sel.addEventListener("change", syncLabel);
+
+  var obs = new MutationObserver(function () {
+    syncLabel();
+    if (wrap.classList.contains("open")) renderOptions();
+  });
+  obs.observe(sel, { childList: true });
+
+  syncLabel();
+}
+
+function initSearchableSelects() {
+  document.querySelectorAll("select").forEach(enhanceSelectWithSearch);
+  document.addEventListener("click", function () {
+    document.querySelectorAll(".ss-wrap.open").forEach(function (w) {
+      w.classList.remove("open");
+    });
+  });
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSearchableSelects);
+  } else {
+    initSearchableSelects();
+  }
+}
+
 // ─── BACKEND SYNC ─────────────────────────────────────────────────────────────
 
 function syncFromBackend(onDone) {
@@ -66,12 +361,16 @@ function syncFromBackend(onDone) {
         fetch(API_BASE + "/labours").then(function (r) { return r.json(); }),
         fetch(API_BASE + "/attendance").then(function (r) { return r.json(); }),
         fetch(API_BASE + "/advances").then(function (r) { return r.json(); }),
-        fetch(API_BASE + "/transfers").then(function (r) { return r.json(); })
+        fetch(API_BASE + "/transfers").then(function (r) { return r.json(); }),
+        fetch(API_BASE + "/misc-expenses").then(function (r) { return r.json(); }),
+        fetch(API_BASE + "/challans").then(function (r) { return r.json(); })
       ]).then(function (results) {
         if (Array.isArray(results[0])) saveLabours(results[0]);
         if (results[1] && typeof results[1] === "object") saveAttendance(results[1]);
         if (Array.isArray(results[2])) saveAdvances(results[2]);
         if (Array.isArray(results[3])) saveTransfers(results[3]);
+        if (Array.isArray(results[4])) saveMiscExpenses(results[4]);
+        if (Array.isArray(results[5])) saveChallans(results[5]);
         if (onDone) onDone(BACKEND_STATUS);
       });
     })
@@ -163,6 +462,14 @@ function apiCreateAdvance(adv) {
   apiRequest("POST", "/advances", adv);
 }
 
+function apiUpdateAdvance(adv) {
+  apiRequest("PUT", "/advances/" + encodeURIComponent(adv.id), adv);
+}
+
+function apiDeleteAdvance(advId) {
+  apiRequest("DELETE", "/advances/" + encodeURIComponent(advId));
+}
+
 // ─── BANK / UPI TRANSFERS ─────────────────────────────────────────────────────
 
 function getTransfers() {
@@ -195,7 +502,53 @@ function resetTransactionsKeepLabours() {
   localStorage.removeItem("payroll_attendance");
   localStorage.removeItem("payroll_advances");
   localStorage.removeItem("payroll_transfers");
+  localStorage.removeItem("payroll_misc_expenses");
+  localStorage.removeItem("payroll_challans");
   apiRequest("DELETE", "/reset-transactions");
+}
+
+// ─── CHALLANS ─────────────────────────────────────────────────────────────────
+
+function getChallans() {
+  var data = safeGetJSON("payroll_challans", []);
+  return Array.isArray(data) ? data : [];
+}
+
+function saveChallans(list) {
+  localStorage.setItem("payroll_challans", JSON.stringify(list));
+}
+
+function apiCreateChallan(item) {
+  apiRequest("POST", "/challans", item);
+}
+
+function apiDeleteChallan(id) {
+  apiRequest("DELETE", "/challans/" + encodeURIComponent(id));
+}
+
+// ─── MISCELLANEOUS EXPENSES ───────────────────────────────────────────────────
+
+function getMiscExpenses() {
+  var data = safeGetJSON("payroll_misc_expenses", []);
+  return Array.isArray(data) ? data : [];
+}
+
+function saveMiscExpenses(list) {
+  localStorage.setItem("payroll_misc_expenses", JSON.stringify(list));
+}
+
+function apiCreateMiscExpense(item) {
+  apiRequest("POST", "/misc-expenses", item);
+}
+
+function apiDeleteMiscExpense(id) {
+  apiRequest("DELETE", "/misc-expenses/" + encodeURIComponent(id));
+}
+
+function calcMonthMiscExpense(labourId, month) {
+  return getMiscExpenses()
+    .filter(function (m) { return m.labourId === labourId && m.date && m.date.indexOf(month) === 0; })
+    .reduce(function (sum, m) { return sum + (Number(m.amount) || 0); }, 0);
 }
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────────

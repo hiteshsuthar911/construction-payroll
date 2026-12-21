@@ -10,13 +10,81 @@ const Attendance = require("./models/Attendance");
 const Advance    = require("./models/Advance");
 const Transfer   = require("./models/Transfer");
 const SiteConfig = require("./models/SiteConfig");
+const MiscExpense = require("./models/MiscExpense");
+const Challan    = require("./models/Challan");
 
 const app  = express();
+app.disable("x-powered-by");
 const PORT = process.env.PORT || 3000;
 const MONGODB_URI = (process.env.MONGODB_URI || "").trim();
 
-app.use(cors());
+// ─── SECURITY HEADERS & CORS ──────────────────────────────────────────────────
+const ALLOWED_ORIGINS = [
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "https://construction-payroll.onrender.com"
+];
+if (process.env.ALLOWED_ORIGIN) {
+  ALLOWED_ORIGINS.push(process.env.ALLOWED_ORIGIN.trim());
+}
+
+app.use(cors({
+  origin: function (origin, callback) {
+    if (!origin) return callback(null, true);
+    if (
+      ALLOWED_ORIGINS.includes(origin) ||
+      /^http:\/\/(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)\d+\.\d+:\d+$/.test(origin)
+    ) {
+      return callback(null, true);
+    }
+    return callback(new Error("CORS not allowed for origin: " + origin));
+  }
+}));
+
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(self), geolocation=(self), microphone=()");
+  if (req.secure || req.headers["x-forwarded-proto"] === "https") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  next();
+});
+
 app.use(express.json({ limit: "5mb" }));
+
+// ─── BASIC NOSQL SANITIZATION & API RATE LIMITER ──────────────────────────────
+function stripDollarKeys(obj) {
+  if (!obj || typeof obj !== "object") return obj;
+  if (Array.isArray(obj)) return obj.map(stripDollarKeys);
+  const clean = {};
+  Object.keys(obj).forEach((k) => {
+    if (k.startsWith("$") || k.includes(".")) return;
+    clean[k] = stripDollarKeys(obj[k]);
+  });
+  return clean;
+}
+
+const apiHits = new Map();
+app.use("/api", (req, res, next) => {
+  if (req.body && typeof req.body === "object") {
+    req.body = stripDollarKeys(req.body);
+  }
+  const ip = req.ip || req.connection.remoteAddress || "unknown";
+  const now = Date.now();
+  const entry = apiHits.get(ip) || { count: 0, resetAt: now + 60000 };
+  if (now > entry.resetAt) {
+    entry.count = 0;
+    entry.resetAt = now + 60000;
+  }
+  entry.count++;
+  apiHits.set(ip, entry);
+  if (entry.count > 300) {
+    return res.status(429).json({ error: "Too many requests. Please slow down." });
+  }
+  next();
+});
 
 // Prevent browser caching of HTML & JS files during development
 app.use((req, res, next) => {
@@ -26,8 +94,27 @@ app.use((req, res, next) => {
   next();
 });
 
+// Block sensitive files & backend directories from static serving
+app.use((req, res, next) => {
+  const p = decodeURIComponent(req.path || "").toLowerCase();
+  if (
+    p.includes("/.") ||
+    p === "/server.js" ||
+    p === "/package.json" ||
+    p === "/package-lock.json" ||
+    p === "/render.yaml" ||
+    p === "/readme.md" ||
+    p.startsWith("/models/") ||
+    p.startsWith("/node_modules/") ||
+    p.startsWith("/desktop/")
+  ) {
+    return res.status(404).send("Not Found");
+  }
+  next();
+});
+
 // Serve static HTML & JS frontend files
-app.use(express.static(path.join(__dirname)));
+app.use(express.static(path.join(__dirname), { dotfiles: "deny" }));
 
 let dbConnected = false;
 
@@ -486,6 +573,101 @@ app.post("/api/advances", requireDB, async (req, res) => {
   }
 });
 
+app.put("/api/advances/:id", requireDB, async (req, res) => {
+  try {
+    const updated = await Advance.findOneAndUpdate(
+      { id: req.params.id },
+      req.body,
+      { new: true, runValidators: true }
+    );
+    if (!updated) return res.status(404).json({ error: "Advance not found" });
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete("/api/advances/:id", requireDB, async (req, res) => {
+  try {
+    await Advance.findOneAndDelete({ id: req.params.id });
+    res.json({ deleted: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── MISCELLANEOUS EXPENSES API (CHAI, FARE, FOOD, OTHER) ─────────────────────
+app.get("/api/misc-expenses", requireDB, async (req, res) => {
+  try {
+    const list = await MiscExpense.find().sort({ date: -1 }).lean();
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/misc-expenses", requireDB, async (req, res) => {
+  try {
+    const item = new MiscExpense(req.body);
+    await item.save();
+    res.status(201).json(item);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete("/api/misc-expenses/:id", requireDB, async (req, res) => {
+  try {
+    await MiscExpense.findOneAndDelete({ id: req.params.id });
+    res.json({ deleted: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── CHALLAN API (DELIVERY / SITE MATERIAL CHALLANS) ──────────────────────────
+app.get("/api/challans", requireDB, async (req, res) => {
+  try {
+    const list = await Challan.find().sort({ date: -1, createdAt: -1 }).lean();
+    res.json(list);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/challans", requireDB, async (req, res) => {
+  try {
+    const item = new Challan(req.body);
+    await item.save();
+    res.status(201).json(item);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.put("/api/challans/:id", requireDB, async (req, res) => {
+  try {
+    const updated = await Challan.findOneAndUpdate(
+      { id: req.params.id },
+      req.body,
+      { new: true, runValidators: true }
+    );
+    if (!updated) return res.status(404).json({ error: "Challan not found" });
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete("/api/challans/:id", requireDB, async (req, res) => {
+  try {
+    await Challan.findOneAndDelete({ id: req.params.id });
+    res.json({ deleted: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ─── BANK / UPI TRANSFERS API ─────────────────────────────────────────────────
 app.get("/api/transfers", requireDB, async (req, res) => {
   try {
@@ -521,7 +703,9 @@ app.delete("/api/reset-transactions", requireDB, async (req, res) => {
     await Promise.all([
       Attendance.deleteMany({}),
       Advance.deleteMany({}),
-      Transfer.deleteMany({})
+      Transfer.deleteMany({}),
+      MiscExpense.deleteMany({}),
+      Challan.deleteMany({})
     ]);
     res.json({ resetTransactions: true, laboursKept: true });
   } catch (err) {
@@ -536,7 +720,9 @@ app.delete("/api/reset-all", requireDB, async (req, res) => {
       Labour.deleteMany({}),
       Attendance.deleteMany({}),
       Advance.deleteMany({}),
-      Transfer.deleteMany({})
+      Transfer.deleteMany({}),
+      MiscExpense.deleteMany({}),
+      Challan.deleteMany({})
     ]);
     res.json({ reset: true });
   } catch (err) {
